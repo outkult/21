@@ -17,10 +17,17 @@ self.addEventListener('fetch',event=>{
   const {request} = event
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
-  if (!paths.has(url.pathname) && !(base === '/' && paper.has(url.pathname))) return
+  const path = url.pathname === base+'index.html' ? base : url.pathname
+  if (!paths.has(path) && !(base === '/' && paper.has(path))) return
   event.respondWith((async()=>{
     const cache = await caches.open(cacheName)
-    const response = await cache.match(url.pathname)
+    if (request.mode === 'navigate') {
+      try {
+        const online = await fetch(request, {cache:'no-cache'})
+        if (online.ok) return online
+      } catch { /* Offline navigation uses the installed shell. */ }
+    }
+    const response = await cache.match(path)
     return response || fetch(request)
   })())
 })
