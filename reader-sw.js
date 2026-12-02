@@ -1,4 +1,4 @@
-const base="/21/",version="8dcef2dbb2c6de59",assets=["assets/Review-CvLKtch0.js","assets/globe-0sAPziPg.svg","assets/globe-dark-CogEpOIB.svg","assets/index-D9gjDiYk.js","assets/main-CxRgms0R.js","assets/register-1MmgcERr.js","assets/review-Boghdyf8.css","assets/review-TCGHBh0p.js"]
+const base="/21/",version="11e9085e7638cd44",assets=["assets/Review-D0tmyFR4.js","assets/globe-0sAPziPg.svg","assets/globe-dark-CogEpOIB.svg","assets/index-Ci01V1aN.js","assets/main-CXJCQJok.js","assets/register-1MmgcERr.js","assets/review-BnSXC8UM.js","assets/review-o7ee8NFt.css"]
 const prefix = '21-shell:'+base+':'
 const cacheName = prefix+version
 const paths = new Set([base,...assets.map(path=>base+path)])
