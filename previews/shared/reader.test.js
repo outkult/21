@@ -255,3 +255,30 @@ test('online reopen verifies the edition before showing history and offline fall
     assert.equal(reader.snapshot().screen,kind==='denied'?'license':'reader')
   }
 })
+
+test('testing languages are independent of expert access and survive bank switches',async t=>{
+  globalThis.window=new EventTarget()
+  globalThis.document=Object.assign(new EventTarget(),{documentElement:{}})
+  globalThis.location={hash:'',search:''}
+  const reader=await import('./reader.js?tester')
+  let allowed=true
+  const calls=[]
+  const adapter={restoreDevice:async()=>true,defaultBank:'first',translations:{en:[],ar:[]},
+    async api(path,{bank,lang}){
+      calls.push([bank,lang])
+      return {canChangeLanguage:allowed,bank,banks:[{id:'first'},{id:'second'}],
+        lang:allowed && lang || 'en',year:2,semester:3,entries:[],validUntil:Date.now()/1000+60}
+    }}
+  t.after(()=>reader.leaveChat(adapter))
+  await reader.start(false,adapter)
+  await reader.changeLanguage('ar')
+  assert.equal(reader.snapshot().lang,'ar')
+  await reader.chooseBank('second')
+  assert.deepEqual(calls.at(-1),['second','ar'])
+  allowed=false
+  await reader.reconnect()
+  assert.equal(reader.snapshot().lang,'en')
+  const count=calls.length
+  await reader.changeLanguage('ar')
+  assert.equal(calls.length,count)
+})

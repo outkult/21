@@ -115,17 +115,20 @@ export default function Schedule({state,active,calendar,study,returnToExpert}){
           <h1>
             <BankChooser banks={state.banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
           </h1>
-          {returnToExpert && <label className="schedule-language">
+          {state.canChangeLanguage && <label className="schedule-language">
             <Globe size={25}/>
             <select aria-label={{ru:'Язык',en:'Language',fr:'Langue',ar:'اللغة'}[state.lang]}
-              value={state.lang} disabled={state.busy} onChange={event=>changeLanguage(event.target.value)}>
+              value={state.lang} disabled={state.busy} onChange={event=>{
+                if(event.target.value==='expert')returnToExpert?.()
+                else changeLanguage(event.target.value)
+              }}>
               {languages.map(({label,value})=><option key={value} value={value}>{label}</option>)}
+              {returnToExpert && <option value="expert">
+                {{ru:'Эксперт',en:'Expert',fr:'Expert',ar:'الخبير'}[state.lang]}
+              </option>}
             </select>
           </label>}
         </div> : null}
-        {returnToExpert && <button type="button" className="reader-mode" disabled={state.busy} onClick={returnToExpert}>
-          {{ru:'Эксперт',en:'Expert',fr:'Expert',ar:'الخبير'}[state.lang]}
-        </button>}
         {state.dates?.map((date,i)=><section className="exam-date" key={date}>
           <h2>{state.t[i+6]}</h2><bdi dir="ltr">{date}</bdi>
         </section>)}

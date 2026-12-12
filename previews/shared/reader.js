@@ -121,6 +121,8 @@ window.addEventListener('pageshow',checkDeadline)
 document.addEventListener('visibilitychange',checkDeadline)
 async function load(cached = bundleInUse, bank = selectedBank, lang) {
   const owner=session
+  if(!lang && current() && state.canChangeLanguage)lang=state.lang
+  if(!lang && cached?.canChangeLanguage)lang=cached.lang
   const response = await owner.api('/state', {offline:true,edition:cached?.edition,bank,lang}, true)
   if(session!==owner)return
   const bundle = cached?.edition && response.edition === cached.edition && !response.entries
@@ -195,6 +197,7 @@ async function displayWithHistory(bundle) {
   document.documentElement.dir = data.lang === 'ar' ? 'rtl' : 'ltr'
   update({
     ...data,
+    canChangeLanguage: data.canChangeLanguage===true || !!session.returnToExpert,
     ...(differentBank ? {query:'',choices:[]} : {}),
     year: data.year || 1,
     screen: data.year ? 'reader' : 'setup',
@@ -217,16 +220,20 @@ export function leaveChat(adapter) {
 }
 
 export function changeLanguage(lang) {
-  if(!session.returnToExpert || !languages.some(item=>item.value===lang) || lang===state.lang)return
+  if(!current() || !state.canChangeLanguage || !languages.some(item=>item.value===lang) || lang===state.lang)return
   return perform(async()=>{
     await checking
-    await load(null,selectedBank,lang)
+    try { await load(null,selectedBank,lang) }
+    catch(error){
+      if(error.denied)pause('license')
+      else throw error
+    }
   })
 }
 
 // Do not render a superseded answer or restore a denied grant while online.
 async function openBank(saved,bank) {
-  const valid=()=>saved && (saved.bank??null)===(bank??null) && saved.validUntil*1000>Date.now()
+  const valid=()=>saved && (!current() || !state.canChangeLanguage || saved.lang===state.lang) && (saved.bank??null)===(bank??null) && saved.validUntil*1000>Date.now()
   if(navigator.onLine!==false || !valid()){
     try {
       await load(valid()?saved:null,bank)
