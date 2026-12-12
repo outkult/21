@@ -4,6 +4,7 @@ import {pathways,progress,shorten} from './pathways'
 import './diagram.css'
 
 const words={
+  fa:['پنهان کردن برچسب‌ها','نمایش برچسب‌ها','پخش','مکث','انقباض'],
   ru:['Скрыть подписи','Показать подписи','Воспроизвести','Пауза','Сокращение'],
   en:['Hide labels','Show labels','Play','Pause','Contraction'],
   fr:['Masquer les légendes','Afficher les légendes','Lire','Pause','Contraction'],

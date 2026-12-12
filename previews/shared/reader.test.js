@@ -211,10 +211,10 @@ test('W chat changes language and bank without changing licensed device storage'
   const reader=await import('./reader.js?operator')
   let current='en'
   const adapter={returnToExpert(){},restoreDevice:async()=>true,initialBank:'first',
-    translations:{en:[],ar:[]},
+    translations:{en:[],ar:[],fa:[]},
     async api(path,{bank,lang}){
       current=lang??current
-      return {bank,banks:[{id:'first'},{id:'second'}],lang:current,year:2,semester:3,
+      return {bank,availableLanguages:['ru','en','fr','ar','fa'],banks:[{id:'first'},{id:'second'}],lang:current,year:2,semester:3,
         entries:[{id:bank+'/1',q:'question',a:current}],validUntil:Date.now()/1000+60}
     }}
   t.after(()=>reader.leaveChat(adapter))
@@ -226,6 +226,9 @@ test('W chat changes language and bank without changing licensed device storage'
   await reader.chooseBank('second')
   assert.equal(reader.practiceTicket()[0].id,'second/1')
   assert.equal(reader.practiceTicket()[0].a,'ar')
+  await reader.changeLanguage('fa')
+  assert.equal(reader.practiceTicket()[0].a,'fa')
+  assert.equal(document.documentElement.dir,'rtl')
   reader.leaveChat(adapter)
   assert.deepEqual(reader.practiceTicket(),[])
 })
@@ -263,10 +266,10 @@ test('testing languages are independent of expert access and survive bank switch
   const reader=await import('./reader.js?tester')
   let allowed=true
   const calls=[]
-  const adapter={restoreDevice:async()=>true,defaultBank:'first',translations:{en:[],ar:[]},
+  const adapter={restoreDevice:async()=>true,defaultBank:'first',translations:{en:[],ar:[],fa:[]},
     async api(path,{bank,lang}){
       calls.push([bank,lang])
-      return {canChangeLanguage:allowed,bank,banks:[{id:'first'},{id:'second'}],
+      return {canChangeLanguage:allowed,availableLanguages:['en','ar','fa'],bank,banks:[{id:'first'},{id:'second'}],
         lang:allowed && lang || 'en',year:2,semester:3,entries:[],validUntil:Date.now()/1000+60}
     }}
   t.after(()=>reader.leaveChat(adapter))
@@ -275,6 +278,9 @@ test('testing languages are independent of expert access and survive bank switch
   assert.equal(reader.snapshot().lang,'ar')
   await reader.chooseBank('second')
   assert.deepEqual(calls.at(-1),['second','ar'])
+  await reader.changeLanguage('fa')
+  assert.equal(reader.snapshot().lang,'fa')
+  assert.equal(document.documentElement.dir,'rtl')
   allowed=false
   await reader.reconnect()
   assert.equal(reader.snapshot().lang,'en')

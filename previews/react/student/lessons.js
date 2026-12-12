@@ -3,6 +3,16 @@ import {modelPrompts,modelKeywords,threeLessons} from './models.js'
 // Supplemental illustrated prompts. The licensed bank remains the sole source
 // of exam questions. These stable IDs let encrypted turns reopen by language.
 const prompts = {
+  fa:{
+    ...modelPrompts.fa,
+    breathing:'چگونه نفس می‌کشیم؟',arm:'چگونه کف دست را می‌چرخانیم؟',
+    muscles:'کدام عضلات درگیرند؟',bones:'استخوان‌ها چگونه حرکت می‌کنند؟',
+    recall:'از من بپرس',diaphragm:'دیافراگم چیست؟',cells:'بافت پوششی چیست؟',
+    arrow:'پیکان به چه چیزی اشاره می‌کند؟',reveal:'نمایش پاسخ',attempt:'پاسخ شما',
+    diagram:'پیکان به گنبد زیر ریه‌ها اشاره می‌کند.',
+    diaphragmAnswer:'دیافراگم هنگام دم منقبض می‌شود و پایین می‌رود. هنگام بازدم شل می‌شود و بالا می‌آید.',
+    cellsAnswer:'بافت پوششی سطح بدن و داخل حفره‌های اندام‌ها را می‌پوشاند.',
+  },
   ru: {
     ...modelPrompts.ru,
     breathing: 'Как мы дышим?', arm: 'Как мы поворачиваем ладонь?',

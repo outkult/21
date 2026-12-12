@@ -7,7 +7,7 @@ import {elbowBones,flex} from './elbow.js'
 import {modelLabels,modelPrompts,modelKeywords,maxFlexion,pupilRadius,threeLessons,modelScales} from './models.js'
 
 test('all models have prompts, controls, image descriptions and explanations in every language',()=>{
-  for(const lang of ['ru','en','fr','ar']){
+  for(const lang of ['ru','en','fr','ar','fa']){
     const labels=modelLabels[lang]
     for(const lesson of [...threeLessons,'pupil']){
       const {ends,control,image,notes}=labels[lesson]

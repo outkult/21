@@ -726,7 +726,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   function enterChat(){
     if(!s.canChat || s.card || s.busy || follow)return
     void session.flush()
-    let current=lang==='fa'?'ru':lang
+    let current=lang
     setChat({
       translations,initialBank:s.exam.exam,
       restoreDevice:async()=>true,

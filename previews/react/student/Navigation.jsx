@@ -5,6 +5,7 @@ const labels={
   ru:['Учеба','Экзамен','Расписание'],
   en:['Study','Exam','Schedule'],
   fr:['Étude','Examen','Calendrier'],
+  fa:['مطالعه','آزمون','برنامه'],
   ar:['الدراسة','الامتحان','الجدول'],
 }
 const icons=[
@@ -24,6 +25,6 @@ export default function Navigation({lang,tab,onSelect,...props}){
       <path d={icons[i][1]} fill="currentColor"/>
     </svg>
   }))
-  return <GlassTabBar {...props} tabs={tabs} value={String(tab)} rtl={lang==='ar'}
+  return <GlassTabBar {...props} tabs={tabs} value={String(tab)} rtl={lang==='ar'||lang==='fa'}
     onChange={id=>onSelect(Number(id))}/>
 }

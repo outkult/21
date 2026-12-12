@@ -272,7 +272,7 @@ test('only a live W authorization can switch modes and a heartbeat can withdraw 
     const data=JSON.parse(body)
     assert.equal(path,'/expert/state')
     const response=data.chat
-      ? {bank:data.chat,lang:data.lang,entries:[]}
+      ? {bank:data.chat,lang:data.chat==='partial'?'ru':data.lang,availableLanguages:data.chat==='partial'?['ru','en']:['ru','en','fr','ar','fa'],entries:[]}
       : {canChat,edition:'1',revision:0,expiresAt:Date.now()/1000+60,...(!data.edition?{cards:[]}:{})}
     return {ok:true,status:200,json:async()=>response}
   }
@@ -283,6 +283,8 @@ test('only a live W authorization can switch modes and a heartbeat can withdraw 
   canChat=true
   await session.refresh()
   assert.equal((await session.chat('second','ar')).lang,'ar')
+  assert.equal((await session.chat('second','fa')).lang,'fa')
+  assert.equal((await session.chat('partial','fa')).lang,'ru')
   canChat=false
   await session.refresh()
   await assert.rejects(session.chat('second','ar'))

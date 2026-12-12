@@ -1,6 +1,6 @@
 import Globe from '../Globe'
 import {languageNames} from '../expert/languages'
-import {changeLanguage,languages} from '../../shared/reader'
+import {changeLanguage} from '../../shared/reader'
 import useScreen from './useScreen'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import Artwork from './Artwork'
@@ -9,8 +9,7 @@ import {lessonCopy} from './lessons'
 import cells from './art/cells.webp'
 import './schedule.css'
 
-const chatLanguages=Object.keys(languageNames).filter(code=>languages.some(item=>item.value===code))
-const bankLabel={en:'Exam bank',ru:'Экзамен',fr:'Banque d’examen',ar:'بنك الامتحان'}
+const bankLabel={fa:'بانک سوالات',en:'Exam bank',ru:'Экзамен',fr:'Banque d’examen',ar:'بنك الامتحان'}
 
 function BankChooser({banks,bank,lang,busy,onSelect}){
   const [open,setOpen]=useState(false)
@@ -24,6 +23,7 @@ function BankChooser({banks,bank,lang,busy,onSelect}){
 }
 
 const copy={
+  fa:['ادامه','شروع مطالعه','باز کردن با','نمونه','ماه قبل','ماه بعد','امتحانی نیست'],
   ru:['Продолжить','Начать подготовку','Открыть за','Пример','Предыдущий месяц','Следующий месяц','Нет экзаменов'],
   en:['Continue','Start studying','Unlock for','Preview','Previous month','Next month','No exams'],
   fr:['Continuer','Commencer','Ouvrir pour','Aperçu','Mois précédent','Mois suivant','Aucun examen'],
@@ -118,7 +118,7 @@ export default function Schedule({state,active,calendar,study}){
             <BankChooser banks={state.banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
           </h1>
           {state.canChangeLanguage && <Globe size={25} className="schedule-language" selected={state.lang}
-            available={chatLanguages} disabled={state.busy} onChange={changeLanguage}/>}
+            available={Object.keys(languageNames).filter(code=>state.availableLanguages.includes(code))} disabled={state.busy} onChange={changeLanguage}/>}
         </div> : null}
         {state.dates?.map((date,i)=><section className="exam-date" key={date}>
           <h2>{state.t[i+6]}</h2><bdi dir="ltr">{date}</bdi>

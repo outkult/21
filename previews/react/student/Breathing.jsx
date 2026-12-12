@@ -4,6 +4,7 @@ import {lessonCopy} from './lessons'
 import './breathing.css'
 
 const words={
+  fa:['دم','بازدم','هنگام دم دیافراگم پایین می‌رود و ریه‌ها منبسط می‌شوند.','هنگام بازدم دیافراگم بالا می‌آید و هوا از ریه‌ها خارج می‌شود.','ریه‌ها و دیافراگم','مکث','پخش','مرحله تنفس'],
   ru:['вдох','выдох','На вдохе диафрагма опускается, и легкие расширяются.','На выдохе диафрагма поднимается, и воздух выходит из легких.','Легкие и диафрагма','Приостановить','Воспроизвести','Фаза дыхания'],
   en:['inhale','exhale','The diaphragm moves down and the lungs expand as you breathe in.','The diaphragm rises and air leaves the lungs as you breathe out.','Lungs and diaphragm','Pause','Play','Breathing phase'],
   fr:['inspirer','expirer','À l’inspiration, le diaphragme descend et les poumons se dilatent.','À l’expiration, le diaphragme remonte et l’air sort des poumons.','Poumons et diaphragme','Pause','Lecture','Phase respiratoire'],

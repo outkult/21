@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-13 · Chat uses complete languages from each bank including Farsi for authorized testers.
+
 - Codex · 2026-12-13 · Chat and Expert share a one-tap language globe.
 
 - Codex · 2026-12-12 · Language controls respect the authenticated testing permission independently of review access.

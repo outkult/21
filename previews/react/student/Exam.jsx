@@ -15,6 +15,7 @@ const copy={
   ru:['Тяните билет','3 вопроса · 20 минут','Вытянуть билет','Билет','Проверить себя','из','Повторить','Знаю'],
   en:['Draw a ticket','3 questions · 20 minutes','Draw ticket','Ticket','Check myself','of','Review again','Got it'],
   fr:['Tirez un sujet','3 questions · 20 minutes','Tirer un sujet','Sujet','Me corriger','sur','À revoir','Acquis'],
+  fa:['یک برگه بردارید','۳ سوال · ۲۰ دقیقه','یک برگه بردارید','برگه','مرور پاسخ‌ها','از','نیاز به مرور','بلدم'],
   ar:['اسحب بطاقة','٣ أسئلة · ٢٠ دقيقة','اسحب بطاقة','بطاقة','راجع إجاباتي','من','أراجعها','أعرفها'],
 }
 const numerals=[first,second,third]

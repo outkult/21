@@ -200,7 +200,8 @@ export function reviewSession(key, post = fetch, now = Date.now, cache = null, s
     async chat(bank,lang){
       if(!state.canChat || state.locked)throw Error('locked')
       const {data}=await request('state',{chat:bank,lang})
-      if(data.bank!==bank || data.lang!==lang || !Array.isArray(data.entries))throw Error('network')
+      const fallback=data.availableLanguages?.[0]===data.lang && !data.availableLanguages.includes(lang)
+      if(data.bank!==bank || (data.lang!==lang && !fallback) || !Array.isArray(data.entries))throw Error('network')
       return data
     },
     async catalog(){

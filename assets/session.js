@@ -38,6 +38,7 @@ async function retainDeviceStorage() {
   }
 }
 export const translations = {
+  fa: ['سوالی بپرسید','سوال خود را بنویسید','سال','نیمسال','برنامه','سوال مشابهی پیدا نشد','امتحانات','کارآموزی','تعطیلات'],
   en: [
     'Ask a question',
     'Type a question',

@@ -1,7 +1,7 @@
 import './header-status.css'
 import React,{useEffect,useId,useRef,useState} from 'react'
 
-const offlineCopy={en:'offline',ru:'нет сети',fr:'hors ligne',ar:'غير متصل'}
+const offlineCopy={fa:'آفلاین',en:'offline',ru:'нет сети',fr:'hors ligne',ar:'غير متصل'}
 
 export default function HeaderStatus({lang,message,retry,label}){
   const [offline,setOffline]=useState(()=>!navigator.onLine)

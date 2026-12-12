@@ -14,7 +14,7 @@ import {lessonCopy,lessonEntries,lessonOf,isArm,recallMode,anatomySuggestions,re
 import recall from './art/recall.webp'
 import cells from './art/cells.webp'
 
-const thinkingLabel={en:'Thinking',ru:'Думаю',fr:'Réflexion',ar:'أفكر'}
+const thinkingLabel={fa:'در حال فکر کردن',en:'Thinking',ru:'Думаю',fr:'Réflexion',ar:'أفكر'}
 function Matches({questions,busy,onAsk}){
   return <div className="matches">
     {questions.map(q=><SmoothButton key={q} type="button" variant="ghost"

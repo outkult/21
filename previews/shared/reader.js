@@ -14,6 +14,7 @@ export const languages = [
 export const years = [1, 2, 3, 4, 5, 6]
 export const invalidKeyMessage = 'invalid or used key'
 const noMatchReplies = {
+  fa: ['این سوال را در درس پیدا نکردم.','می‌توانید سوال را به شکل دیگری بپرسید؟','نام موضوع را بنویسید.'],
   en: [
     "i couldn't find that one in the course.",
     "i don't have a match for that. try a different wording?",
@@ -194,9 +195,10 @@ async function displayWithHistory(bundle) {
     leaseTimer = setTimeout(checkDeadline,until-Date.now()+1)
   }
   document.documentElement.lang = data.lang
-  document.documentElement.dir = data.lang === 'ar' ? 'rtl' : 'ltr'
+  document.documentElement.dir = ['ar','fa'].includes(data.lang) ? 'rtl' : 'ltr'
   update({
     ...data,
+    availableLanguages: data.availableLanguages ?? languages.map(item=>item.value),
     canChangeLanguage: data.canChangeLanguage===true || !!session.returnToExpert,
     ...(differentBank ? {query:'',choices:[]} : {}),
     year: data.year || 1,
@@ -220,7 +222,7 @@ export function leaveChat(adapter) {
 }
 
 export function changeLanguage(lang) {
-  if(!current() || !state.canChangeLanguage || !languages.some(item=>item.value===lang) || lang===state.lang)return
+  if(!current() || !state.canChangeLanguage || !state.availableLanguages?.includes(lang) || lang===state.lang)return
   return perform(async()=>{
     await checking
     try { await load(null,selectedBank,lang) }
@@ -371,7 +373,7 @@ export function ask(value = state.query, answerId) {
     }
   })
 }
-export const retryLabel = {en:'reconnect',ru:'подключиться',fr:'se reconnecter',ar:'إعادة الاتصال'}
+export const retryLabel = {fa:'اتصال دوباره',en:'reconnect',ru:'подключиться',fr:'se reconnecter',ar:'إعادة الاتصال'}
 export const calendar = () => perform(session.downloadCalendar)
 
 export function recentQuestions(history) {
@@ -384,6 +386,7 @@ export function recentQuestions(history) {
   })
 }
 export const controls = {
+  fa: ['سوال‌های اخیر','نمایش پاسخ','نمایش سوال','قبلی','بعدی','جستجوی سوال'],
   en: ['recent questions','show answer','show question','previous','next','find a question'],
   ru: ['недавние вопросы','показать ответ','показать вопрос','назад','далее','найти вопрос'],
   fr: ['questions récentes','voir la réponse','voir la question','précédente','suivante','chercher une question'],
