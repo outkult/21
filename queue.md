@@ -2,7 +2,12 @@
 
 ## Queue
 
-- Codex, 2026-12-12. Verify the first Actions deployment and the previous asset URLs before retiring compatibility files.
+None pending.
+
+## Completed
+
+- Codex · 2026-12-12 · Schedule header with the subject on the left and the language globe on the right. Checked at phone width in Russian, English and Arabic.
+- Codex · 2026-12-12 · Verified the first Actions deployment and all 60 previous asset URLs.
 
 ## Ideas
 

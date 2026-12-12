@@ -1,3 +1,4 @@
+import Globe from '../Globe'
 import {changeLanguage,languages} from '../../shared/reader'
 import useScreen from './useScreen'
 import React,{useLayoutEffect,useRef,useState} from 'react'
@@ -107,20 +108,24 @@ export default function Schedule({state,active,calendar,study,returnToExpert}){
   const screen=useScreen(page,active)
   const [visited,setVisited]=useState(false)
   useLayoutEffect(()=>{if(active)setVisited(true)},[active])
-  return <section className="pages schedule" {...screen}>
+  return <section className="pages schedule" aria-label={state.t[4]} {...screen}>
     {(visited||active)&&(calendar?<Calendar state={state} calendar={calendar} study={study} page={page}/>
       :<article className="reader-card agenda">
-        <h1>{state.t[4]}</h1>
-        {returnToExpert && <div className="mode-controls">
-          <button type="button" className="reader-mode" disabled={state.busy} onClick={returnToExpert}>
-            {{ru:'Эксперт',en:'Expert',fr:'Expert',ar:'الخبير'}[state.lang]}
-          </button>
-          <select aria-label={{ru:'Язык',en:'Language',fr:'Langue',ar:'اللغة'}[state.lang]}
-            value={state.lang} disabled={state.busy} onChange={event=>changeLanguage(event.target.value)}>
-            {languages.map(({label,value})=><option key={value} value={value}>{label}</option>)}
-          </select>
-        </div>}
-        <BankChooser banks={state.banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
+        {state.banks?.length ? <div className="schedule-bar">
+          <h1>
+            <BankChooser banks={state.banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
+          </h1>
+          {returnToExpert && <label className="schedule-language">
+            <Globe size={25}/>
+            <select aria-label={{ru:'Язык',en:'Language',fr:'Langue',ar:'اللغة'}[state.lang]}
+              value={state.lang} disabled={state.busy} onChange={event=>changeLanguage(event.target.value)}>
+              {languages.map(({label,value})=><option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>}
+        </div> : null}
+        {returnToExpert && <button type="button" className="reader-mode" disabled={state.busy} onClick={returnToExpert}>
+          {{ru:'Эксперт',en:'Expert',fr:'Expert',ar:'الخبير'}[state.lang]}
+        </button>}
         {state.dates?.map((date,i)=><section className="exam-date" key={date}>
           <h2>{state.t[i+6]}</h2><bdi dir="ltr">{date}</bdi>
         </section>)}

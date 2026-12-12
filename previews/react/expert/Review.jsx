@@ -1,3 +1,4 @@
+import Globe from '../Globe'
 import {isRTL, languageNames} from './languages'
 import React,{useCallback,useMemo,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {AnimatePresence,motion,animate,useMotionValue,useTransform,useIsPresent} from 'motion/react'
@@ -964,9 +965,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
         </div>
         <button
           type="button" className="review-language" aria-label={languageNames[selected]} lang={selected} disabled={available.length<2} onClick={switchLanguage}>
-          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-            <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
-          </svg>
+          <Globe/>
         </button>
       </div>
       <div className="review-progress" role="progressbar" aria-label={t.done} aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={done}><span style={{transform:`scaleX(${done / (cards.length || 1)})`}}/></div>

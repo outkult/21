@@ -43,5 +43,4 @@
  @keyframes chat-dot{0%,65%,100%{opacity:.35} 32%{opacity:1}}
 }
 
-.mode-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block:12px}
-.reader-mode,.mode-controls select{min-height:44px;padding:8px 16px;background:var(--wash);color:var(--ink);border-radius:var(--corner-control);corner-shape:var(--corner-shape)}
+.reader-mode{min-height:44px;padding:8px 16px;background:var(--wash);color:var(--ink);border-radius:var(--corner-control);corner-shape:var(--corner-shape)}
