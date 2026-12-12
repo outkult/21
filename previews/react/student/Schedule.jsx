@@ -1,4 +1,5 @@
 import Globe from '../Globe'
+import {languageNames} from '../expert/languages'
 import {changeLanguage,languages} from '../../shared/reader'
 import useScreen from './useScreen'
 import React,{useLayoutEffect,useRef,useState} from 'react'
@@ -8,6 +9,7 @@ import {lessonCopy} from './lessons'
 import cells from './art/cells.webp'
 import './schedule.css'
 
+const chatLanguages=Object.keys(languageNames).filter(code=>languages.some(item=>item.value===code))
 const bankLabel={en:'Exam bank',ru:'Экзамен',fr:'Banque d’examen',ar:'بنك الامتحان'}
 
 function BankChooser({banks,bank,lang,busy,onSelect}){
@@ -103,7 +105,7 @@ function Calendar({state,calendar,study,page}){
   </article>
 }
 
-export default function Schedule({state,active,calendar,study,returnToExpert}){
+export default function Schedule({state,active,calendar,study}){
   const page=useRef(null)
   const screen=useScreen(page,active)
   const [visited,setVisited]=useState(false)
@@ -115,19 +117,8 @@ export default function Schedule({state,active,calendar,study,returnToExpert}){
           <h1>
             <BankChooser banks={state.banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
           </h1>
-          {state.canChangeLanguage && <label className="schedule-language">
-            <Globe size={25}/>
-            <select aria-label={{ru:'Язык',en:'Language',fr:'Langue',ar:'اللغة'}[state.lang]}
-              value={state.lang} disabled={state.busy} onChange={event=>{
-                if(event.target.value==='expert')returnToExpert?.()
-                else changeLanguage(event.target.value)
-              }}>
-              {languages.map(({label,value})=><option key={value} value={value}>{label}</option>)}
-              {returnToExpert && <option value="expert">
-                {{ru:'Эксперт',en:'Expert',fr:'Expert',ar:'الخبير'}[state.lang]}
-              </option>}
-            </select>
-          </label>}
+          {state.canChangeLanguage && <Globe size={25} className="schedule-language" selected={state.lang}
+            available={chatLanguages} disabled={state.busy} onChange={changeLanguage}/>}
         </div> : null}
         {state.dates?.map((date,i)=><section className="exam-date" key={date}>
           <h2>{state.t[i+6]}</h2><bdi dir="ltr">{date}</bdi>

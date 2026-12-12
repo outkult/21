@@ -33,7 +33,7 @@ export default function Student({state,session,status}){
     <div className="student-status">{status}</div>
     <Study fold={fold} expanded={expanded} key={state.bank+'-'+state.lang} state={state} active={tab===0}/>
     <Exam key={[state.bank,state.lang,state.edition].join('-')} state={state} sample={session?.sample} active={tab===1}/>
-    <Schedule returnToExpert={session?.returnToExpert} state={state} calendar={session?.schedule} active={tab===2} study={study}/>
+    <Schedule state={state} calendar={session?.schedule} active={tab===2} study={study}/>
     <Navigation fold={fold} compact={compact} expand={()=>setExpanded(true)} lang={state.lang} tab={tab} onSelect={select}/>
   </main>
 }

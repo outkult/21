@@ -695,8 +695,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     const timer=setTimeout(()=>commitLanguage(pendingLanguage),140)
     return ()=>clearTimeout(timer)
   },[pendingLanguage,reduced,commitLanguage])
-  function switchLanguage(){
-    const next=available[(available.indexOf(selected)+1)%available.length]
+  function switchLanguage(next){
     if(s.card || subjectOpen)commitLanguage(next)
     else setPendingLanguage(next===lang ? null : next)
   }
@@ -963,10 +962,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
             </motion.span>
           </AnimatePresence>
         </div>
-        <button
-          type="button" className="review-language" aria-label={languageNames[selected]} lang={selected} disabled={available.length<2} onClick={switchLanguage}>
-          <Globe/>
-        </button>
+        <Globe className="review-language" selected={selected} available={available} onChange={switchLanguage}/>
       </div>
       <div className="review-progress" role="progressbar" aria-label={t.done} aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={done}><span style={{transform:`scaleX(${done / (cards.length || 1)})`}}/></div>
     </div>{s.card && <button className="review-back" aria-label={t.list} disabled={navigationDisabled} onClick={returnToList}/>}</header>
