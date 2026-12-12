@@ -1,0 +1,21 @@
+// The registry lens softens overtravel at both ends of the track.
+export function track(value,max){
+  if(value<0)return value*.3
+  return value>max?max+(value-max)*.3:value
+}
+
+export function slotAt(rect,x,y){
+  if(y<rect.top-10 || y>rect.bottom+10 || x<rect.left-10 || x>rect.right+10)return null
+  return Math.max(0,Math.min(2,Math.floor((x-rect.left)*3/rect.width)))
+}
+
+// The detached book starts farther out than the expanded Study tab.
+// Blend away that offset by the middle tab, then track one to one.
+export function dragOffset({rect,start,slot,compact},x){
+  const width=rect.width/3
+  if(!compact)return (x-start)/width
+  const middle=rect.left+rect.width/2
+  const sign=slot===0?1:-1
+  if(sign*(x-middle)>=0)return sign+(x-middle)/width
+  return sign*(x-start)/(middle-start)
+}

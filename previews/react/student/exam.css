@@ -1,0 +1,57 @@
+.exam .draw {padding-bottom:0;overflow:hidden}
+.exam .draw-ticket{display:flex;flex-direction:column;align-items:center;flex:1;min-width:0;width:100%}
+.student .draw-ticket:focus-visible{outline-offset:-3px;border-radius:var(--card-radius)}
+.exam .envelope{width:100%;display:grid;place-items:center;flex:1;padding-block:18px}
+.exam .envelope img{width:100%;max-height:clamp(158px,100dvh - 415px,470px)}
+.exam .duration{font:400 18px/1.25 'Helvetica Neue',system-ui,sans-serif;text-align:center;margin-bottom:34px}
+.student .exam .draw .action {
+  width:calc(100% + 2 * var(--pad));max-width:none;margin-inline:calc(-1 * var(--pad));
+  min-height:clamp(56px,10.3dvh,80px);border-radius:var(--card-radius);corner-shape:var(--corner-shape)
+}
+.exam .ticket-heading,.exam .countdown,.exam .rating{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.exam .ticket-heading{font:400 18px/1.3 'Helvetica Neue',system-ui,sans-serif}
+.exam .countdown{font-variant-numeric:tabular-nums;gap:22px}
+.exam .countdown svg{width:30px;height:30px}
+.exam .ticket{padding-bottom:33px}
+.exam :is(h1,h2)[tabindex="-1"]{outline:none}
+.exam .ticket ol{margin:clamp(20px,100dvh - 729px,75px) -4px 25px;padding-inline:10px;flex:1}
+.student .ticket li button:focus-visible,.student .review section:focus-visible{
+  outline:2px solid var(--pencil);outline-offset:-2px;border-radius:var(--corner-control)
+}
+.exam .ticket li button{width:100%;text-align:start;display:flex;align-items:center;padding-block:14px;min-height:clamp(92px,16.4dvh,128px)}
+.exam .ticket li+li{border-top:1px solid var(--wash)}
+.exam .ticket img{width:clamp(38px,16vw,62px);height:auto;flex:none;margin-inline:-10px 11px}
+.exam .ticket li span{
+  display:flex;align-items:center;min-height:74px;
+  border-inline-start:1px solid var(--line);padding-inline:16px 4px;
+  font-size:clamp(19px,5.65vw,22px);line-height:1.2
+}
+.exam .ticket ol.long-questions{margin-block:18px;padding-inline:4px}
+.exam .ticket .long-questions li span{font-size:18px;line-height:1.32;padding-inline:12px 0;text-wrap:pretty}
+.exam .ticket .long-questions li button{min-height:84px}
+.exam .ticket .long-questions img{width:42px;margin-inline:0 8px}
+.exam .ticket .long-questions li+li{border-color:var(--line)}
+.exam .review .ticket-heading h1{font-size:clamp(24px,7.7vw,30px)}
+.exam .review .ticket-heading span{white-space:nowrap}
+.exam .review section{margin-block:clamp(22px,6.4dvh,50px) 20px;flex:1;container-type:inline-size}
+.exam .review h2{margin-bottom:12px;text-wrap:balance}
+.exam .review .ink-drawing{max-height:min(33dvh,258px);margin-bottom:clamp(24px,5.2dvh,41px)}
+.student .exam .review .ink-drawing + .review-answer{line-height:1.15}
+.exam .rating{gap:8px;margin-inline:-7px;margin-bottom:7px}
+.exam .rating .action{flex:1;padding-inline:6px}
+.exam .rating .secondary{font-size:18px}
+@media(min-height:435px){
+  .student .pages.exam>:is(.ticket,.review){height:100%}
+  .exam .ticket ol,.exam .review section{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+}
+@media(max-height:670px){
+  .exam .review h2{font-size:clamp(19px,5.5vw,22px)}
+  .exam .review .review-answer{font-size:18px}
+  .student .exam .duration{margin-bottom:18px}
+  .exam .ticket ol{margin-block:12px 16px}
+  .exam .ticket li button{padding-block:10px;min-height:80px}
+  .exam .ticket li span{min-height:59px}
+  .exam .ticket{padding-bottom:20px}
+  .exam .review section{margin-block:18px}
+  .exam .review .ink-drawing{max-height:27dvh;margin-bottom:16px}
+}

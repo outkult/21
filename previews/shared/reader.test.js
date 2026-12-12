@@ -1,0 +1,257 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+
+test('student lease permits offline answers until four hours and rechecks on reconnect', async t => {
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:100000})
+  const events = new EventTarget()
+  globalThis.window = events
+  globalThis.document = Object.assign(new EventTarget(),{documentElement:{}})
+  globalThis.location = {hash:'',search:''}
+  globalThis.history = {replaceState(){}}
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:false}})
+  let cached
+  t.mock.module('./offline.js',{exports:{offlineStore:async()=>({
+    write:async value=>{cached=value},read:async()=>cached,clear:async()=>{cached=null},
+  })}})
+  let denied=false, reachable=true, storageAvailable=false, calls=0, requestedKey
+  const session = {
+    downloadCalendar:async()=>{},studentCacheSecret:async()=>new Uint8Array(32),redeem:async()=>{},
+    restoreDevice:async key=>{
+      requestedKey=key
+      if(!storageAvailable)throw Error('Storage unavailable')
+      return true
+    },
+    translations:{en:['Ask','Type','Year','Semester','Schedule','No matching question']},
+    api:async (path,request)=>{
+      assert.equal(path,'/state')
+      calls++
+      if (!reachable) throw TypeError()
+      if (denied) throw Object.assign(Error(),{denied:true})
+      if (request.edition === 'one') return {edition:'one',validUntil:Date.now()/1000+14400}
+      return {edition:'one',year:1,semester:1,lang:'en',history:[],validUntil:Date.now()/1000+14400,
+        entries:[{q:'One question',terms:['One question'],a:'One answer'}]}
+    },
+  }
+  const reader=await import('./reader.js')
+  await reader.start(false,session)
+  assert.equal(reader.snapshot().screen,'reconnect')
+  assert.equal(calls,0)
+  storageAvailable=true
+  await reader.reconnect()
+  await reader.reconnect()
+  assert.equal(reader.snapshot().screen,'reader')
+  reachable=false
+  t.mock.timers.tick(3600000)
+  await reader.start(false,session)
+  assert.equal(calls,2)
+  reader.search('ques')
+  assert.deepEqual(reader.snapshot().choices,['One question'])
+  const matched=reader.ask('One question')
+  const pending=reader.snapshot().history[0]
+  assert.equal(pending.pending,true)
+  assert.equal(reader.snapshot().query,'')
+  t.mock.timers.tick(2500)
+  assert.equal(reader.snapshot().history[0].pending,true)
+  t.mock.timers.tick(500)
+  await matched
+  assert.equal(reader.snapshot().history[0].a,'One answer')
+  assert.equal(reader.snapshot().history[0].id,pending.id)
+  const missed=reader.ask('unrelated')
+  assert.equal(reader.snapshot().history[1].pending,true)
+  t.mock.timers.tick(3000)
+  await missed
+  assert.equal(reader.snapshot().history[1].a,"i couldn't find that one in the course.")
+  assert.equal(reader.snapshot().history[1].title,null)
+  assert.equal(reader.snapshot().error,'')
+  assert.deepEqual(cached.history[1],['unrelated',"i couldn't find that one in the course.",null,[]])
+  const secondMiss=reader.ask('something else')
+  reader.search('next draft')
+  assert.equal(reader.snapshot().query,'next draft')
+  t.mock.timers.tick(3000)
+  await secondMiss
+  assert.equal(reader.snapshot().query,'next draft')
+  assert.notEqual(reader.snapshot().history[2].a,reader.snapshot().history[1].a)
+  t.mock.timers.tick(10800001)
+  await reader.reconnect()
+  assert.equal(reader.snapshot().screen,'reconnect')
+  assert.deepEqual(reader.snapshot().history,[])
+  assert.deepEqual(reader.practiceTicket(),[])
+  reachable=true
+  events.dispatchEvent(new Event('online'))
+  await reader.reconnect()
+  assert.equal(reader.snapshot().screen,'reader')
+  denied=true
+  events.dispatchEvent(new Event('online'))
+  await reader.reconnect()
+  assert.equal(reader.snapshot().screen,'license')
+  assert.deepEqual(reader.practiceTicket(),[])
+  assert.equal(calls,5)
+  denied=false
+  const activationKey='a'.repeat(32)
+  location.hash='#key='+activationKey
+  await reader.start(true,session)
+  assert.equal(requestedKey,activationKey)
+  assert.equal(reader.snapshot().screen,'reader')
+})
+
+test('matching preserves source order, exact answers and separate bank editions', async () => {
+  const {matchQuestions} = await import('./matching.js')
+  const rows = Array.from({length:7}, (_,id) => ({id,q:'Café '+id,a:'Answer '+id}))
+  assert.deepEqual(matchQuestions(rows,'cafe').choices,rows.slice(0,5).map(row=>row.q))
+  assert.equal(matchQuestions(rows,'cafe').cardId,undefined)
+  assert.equal(matchQuestions(rows,'CAFÉ 6').cardId,6)
+  const other = [{id:0,q:'Сердце',terms:['Сердце','قَلْب','heart'],a:'Other'}]
+  assert.equal(matchQuestions(other,'قلب').answer,'Other')
+  assert.equal(matchQuestions(other,'hea').answer,'Other')
+  assert.deepEqual(matchQuestions(other,'cafe').choices,[])
+  assert.deepEqual(matchQuestions(rows,'!!!'),{choices:[]})
+})
+
+test('renewal reconciles visible and saved answers while a question is pending', async t => {
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:100000})
+  globalThis.window=new EventTarget()
+  globalThis.document=Object.assign(new EventTarget(),{documentElement:{}})
+  globalThis.location={hash:'',search:''}
+  globalThis.history={replaceState(){}}
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:false}})
+  const turns=[
+    {q:'first',title:'First',cardId:'1'},
+    {q:'removed',title:'Second',cardId:'2'},
+    {q:'suggest',title:null,choices:['Second','Third']},
+  ]
+  const cache={read:async()=>null,write:async()=>{},chatHistory:async()=>turns,
+    appendChat:async(scope,turn)=>turns.push(turn)}
+  t.mock.module('./offline.js',{exports:{offlineStore:async()=>cache}})
+  const card=(id,q,a)=>({id,q,a,terms:[q]})
+  let entries=[card('1','First','old'),card('2','Second','gone'),card('3','Third','old pending')]
+  let edition='A'
+  const session={
+    restoreDevice:async()=>true,studentCacheSecret:async()=>new Uint8Array(32),
+    translations:{en:['Ask','Type','Year','Semester','Schedule','No match']},
+    api:async(_,request)=>request.edition===edition ? {edition,validUntil:500} :
+      {year:1,semester:1,lang:'en',history:[],bank:'biology',validUntil:500,edition,entries},
+  }
+  const reader=await import('./reader.js?renew')
+  await reader.start(false,session)
+  const before=reader.snapshot().history
+  assert.equal(before[0].a,'old')
+  await reader.reconnect()
+  assert.equal(reader.snapshot().history,before)
+  const waiting=reader.ask('Third')
+  const pending=reader.snapshot().history.at(-1)
+  edition='B'
+  entries=[card('1','Renamed','new'),card('3','Third','new pending')]
+  await reader.reconnect()
+  const current=reader.snapshot().history
+  assert.equal(current[0].id,before[0].id)
+  assert.equal(current[0].title,'Renamed')
+  assert.equal(current[0].a,'new')
+  assert.deepEqual(current[1].choices,['Third'])
+  assert.equal(current.length,3)
+  assert.equal(current[2],pending)
+  t.mock.timers.tick(3000)
+  await waiting
+  assert.equal(reader.snapshot().history.at(-1).a,'new pending')
+  assert.equal(turns.at(-1).cardId,'3')
+  const fresh=await import('./reader.js?restore')
+  await fresh.start(false,session)
+  const visible=r=>r.snapshot().history.map(({title,a,choices})=>({title,a,choices}))
+  assert.deepEqual(visible(fresh),visible(reader))
+  edition='C'
+  entries=[card('4','Renamed','different identity')]
+  await reader.reconnect()
+  assert.deepEqual(reader.snapshot().history.map(turn=>turn.a),['No match'])
+})
+
+test('illustrated Study turns share the chat lease, resolve on reload and stay out of the bank', async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:100000})
+  globalThis.window=new EventTarget()
+  globalThis.document=Object.assign(new EventTarget(),{documentElement:{}})
+  globalThis.location={hash:'',search:''}
+  globalThis.history={replaceState(){}}
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:false}})
+  const turns=[]
+  const cache={read:async()=>null,write:async()=>{},chatHistory:async()=>turns,
+    appendChat:async(scope,turn)=>turns.push(turn)}
+  t.mock.module('./offline.js',{exports:{offlineStore:async()=>cache}})
+  const bank=[{id:'2.4',q:'Кости и суставы',a:'ответ'},{id:'1.2',q:'Дыхание человека',a:'Дыхание'}]
+  const session={
+    restoreDevice:async()=>true,studentCacheSecret:async()=>new Uint8Array(32),
+    translations:{ru:['','','Курс','Семестр','','Пусто']},
+    api:async()=>({year:2,semester:3,lang:'ru',history:[],bank:'anatomy',validUntil:500,entries:bank}),
+  }
+  const {lessonEntries}=await import('../react/student/lessons.js')
+  const reader=await import('./reader.js?illustrations')
+  await reader.start(false,session,lessonEntries)
+  assert.deepEqual(reader.snapshot().history,[])
+  assert.deepEqual(reader.practiceTicket(['1.2','2.4']),[bank[1],bank[0]])
+  assert.deepEqual(new Set(reader.practiceTicket()),new Set(bank))
+  assert.deepEqual(new Set(reader.practiceTicket(['illustration/arm'])),new Set(bank))
+  async function send(value,target){
+    const task=reader.ask(value,target)
+    t.mock.timers.tick(3000)
+    await task
+    return reader.snapshot().history.at(-1)
+  }
+  assert.equal((await send('как мы дышим')).cardId,'illustration/breathing')
+  assert.equal((await send('кости')).cardId,'illustration/arm')
+  assert.equal((await send('Кости и суставы')).cardId,'2.4')
+  assert.equal((await send('Проверь меня')).cardId,'illustration/recall')
+  assert.equal((await send('мой ответ','illustration/diaphragm')).cardId,'illustration/diaphragm')
+  await reader.start(false,session,lessonEntries)
+  assert.equal(reader.snapshot().history.at(-1).q,'мой ответ')
+  assert.match(reader.snapshot().history.at(-1).a,/Диафрагма/)
+  assert.equal(bank.length,2)
+})
+
+test('W chat changes language and bank without changing licensed device storage',async t=>{
+  globalThis.window=new EventTarget()
+  globalThis.document=Object.assign(new EventTarget(),{documentElement:{}})
+  globalThis.location={hash:'',search:''}
+  const reader=await import('./reader.js?operator')
+  let current='en'
+  const adapter={returnToExpert(){},restoreDevice:async()=>true,initialBank:'first',
+    translations:{en:[],ar:[]},
+    async api(path,{bank,lang}){
+      current=lang??current
+      return {bank,banks:[{id:'first'},{id:'second'}],lang:current,year:2,semester:3,
+        entries:[{id:bank+'/1',q:'question',a:current}],validUntil:Date.now()/1000+60}
+    }}
+  t.after(()=>reader.leaveChat(adapter))
+  await reader.start(false,adapter)
+  reader.search('draft')
+  await reader.changeLanguage('ar')
+  assert.equal(reader.snapshot().query,'')
+  assert.equal(document.documentElement.dir,'rtl')
+  await reader.chooseBank('second')
+  assert.equal(reader.practiceTicket()[0].id,'second/1')
+  assert.equal(reader.practiceTicket()[0].a,'ar')
+  reader.leaveChat(adapter)
+  assert.deepEqual(reader.practiceTicket(),[])
+})
+
+test('online reopen verifies the edition before showing history and offline fallback respects denial',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:100000})
+  globalThis.window=new EventTarget()
+  globalThis.document=Object.assign(new EventTarget(),{documentElement:{}})
+  globalThis.location={hash:'',search:''}
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}})
+  const bundle=(edition)=>({edition,year:2,semester:3,lang:'en',bank:'course',validUntil:500,
+    history:[],entries:[{id:'course/1',q:'First',a:edition}]})
+  const cache={read:async()=>bundle('old'),write:async()=>{},clear:async()=>{},
+    chatHistory:async()=>[{q:'first',title:'First',cardId:'course/1'}]}
+  t.mock.module('./offline.js',{exports:{offlineStore:async()=>cache}})
+  for(const kind of ['fresh','unreachable','denied']){
+    const reader=await import('./reader.js?first-'+kind)
+    const shown=[]
+    reader.subscribe(()=>{if(reader.snapshot().screen==='reader')shown.push(reader.snapshot().history[0]?.a)})
+    const adapter={restoreDevice:async()=>true,studentCacheSecret:async()=>new Uint8Array(32),
+      defaultBank:'course',translations:{en:[]},async api(){
+        if(kind!=='fresh')throw Object.assign(Error(),{denied:kind==='denied'})
+        return bundle('fresh')
+      }}
+    await reader.start(false,adapter)
+    assert.deepEqual(shown,kind==='denied'?[]:[kind==='fresh'?'fresh':'old'])
+    assert.equal(reader.snapshot().screen,kind==='denied'?'license':'reader')
+  }
+})

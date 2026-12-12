@@ -1,1 +1,0 @@
-`serviceWorker`in navigator&&navigator.serviceWorker.register(`/21/reader-sw.js`).catch(()=>{});

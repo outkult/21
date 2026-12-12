@@ -1,0 +1,56 @@
+name: Website
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Approved full website commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'outkult/21' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check approved revision
+        env:
+          APPROVED: ${{ inputs.revision }}
+        run: test "$APPROVED" = "$GITHUB_SHA"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci --prefix previews
+      - run: npm test --prefix previews
+      - name: Build authenticated reader
+        env:
+          VITE_READER_API_ORIGIN: https://d5d0mur8jloegpq9pae5.nnekmrav.apigw.yandexcloud.net
+        run: |
+          test ! -e previews/dist/pages
+          npm run build --prefix previews
+          test -s previews/dist/pages/reader-sw.js
+          grep -q '/21/assets/' previews/dist/pages/index.html
+          if grep -rE 'student-preview-|paper-session-|reader\.sqlite' previews/dist/pages/assets --include='*.js' -q; then exit 1; fi
+      - name: Retain the last branch deployment for open tabs
+        run: |
+          git archive e77e7bbe8fd7b3b7e6a205f9d7af336e13fa8735 assets | tar -x --skip-old-files -C previews/dist/pages
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: previews/dist/pages
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/deploy-pages@v5

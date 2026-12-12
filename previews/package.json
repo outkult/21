@@ -1,0 +1,22 @@
+{
+  "name": "21-readers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:react",
+    "build:react": "vite build --config react.config.js",
+    "test": "node --experimental-test-module-mocks --test shared/*.test.js react/student/*.test.js react/paper/*.test.js react/expert/*.test.js"
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "motion": "^12",
+    "react": "^19",
+    "react-dom": "^19",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4",
+    "tailwindcss": "^4",
+    "vite": "^8"
+  }
+}

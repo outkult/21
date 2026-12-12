@@ -1,0 +1,25 @@
+:is(.vue,.react):not(.gate) {
+  --field:light-dark(#dce8db,#101211);
+  background:radial-gradient(ellipse at 50% 32%,light-dark(#edf4e4,#1a1d1b),var(--field) 72%);
+  min-height:100dvh;
+}
+:is(.vue,.react):not(.gate) header {padding:18px clamp(20px,6vw,82px);background:transparent;position:relative}
+:is(.vue,.react):not(.gate) header::after{display:none}
+:is(.vue,.react):not(.gate) .mark {color:var(--on-leaf);background:var(--leaf);width:42px;height:42px;display:grid;place-items:center;border-radius:14px;font-size:23px}
+.study {width:min(700px,100%);padding:0 clamp(22px,5vw,54px);margin:auto;display:flex;flex-direction:column;min-height:calc(100dvh - 80px)}
+.deck {flex:1;display:grid;align-content:center;position:relative;padding-block:32px 66px}
+.study-card {position:relative;isolation:isolate;overflow:visible;border:1px solid light-dark(#c1d0bd,#343936);border-radius:28px;background:var(--surface);box-shadow:0 10px 30px -22px #09190e;outline:none}
+.deck::before,.deck::after {content:'';grid-area:1/1;margin-inline:10px;transform:translateY(7px) rotate(-3deg);border:1px solid light-dark(#bbcdb7,#303a33);border-radius:27px;background:light-dark(#eaf1df,#1c241f);pointer-events:none}
+.deck::after{margin-inline:6px;transform:translateY(3px) rotate(2deg);background:light-dark(#f0f3e7,#242d26)}
+.study-card {grid-area:1/1;z-index:1}
+:is(.vue,.react) .card-body {padding:clamp(28px,6vw,56px);min-height:clamp(250px,36vh,360px);display:grid;align-items:center}
+.face h1 {font:530 clamp(28px,4.8vw,49px)/1.13 system-ui;letter-spacing:-.045em;text-wrap:balance;overflow-wrap:anywhere}
+[dir=rtl] .face h1{letter-spacing:normal}
+.recall{font-size:15px;color:var(--muted);margin-bottom:16px}
+:is(.vue,.react) .card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px clamp(18px,4vw,32px);border-top:1px solid var(--line)}
+.pager{display:flex;align-items:center;gap:6px;font-size:12px;font-variant-numeric:tabular-nums}
+.pager button{font-size:21px}.pager button:disabled{opacity:.25}
+[dir=rtl] .pager button{transform:scaleX(-1)}
+.launch{position:sticky;bottom:var(--keyboard-gap,0px);padding:0 0 max(18px,env(safe-area-inset-bottom));width:min(360px,100%);align-self:center}
+.launch button{background:var(--ink);color:var(--paper);min-height:52px;border-radius:20px;display:flex;justify-content:space-between;padding-inline:20px}
+.launch span{font-size:24px}
