@@ -55,7 +55,7 @@ export function Reader({requireLicense,leave,session}) {
           {s.screen === 'renewing' ? <progress aria-label={retryLabel[s.lang]}/> :
             s.screen === 'reconnect' ? <SmoothButton onClick={reconnect}>{retryLabel[s.lang]}</SmoothButton> : enteringLicense ? (<>
             <FloatInput
-              label="license key"
+              label="key"
               value={s.key}
               describedBy={s.error ? licenseErrorId : undefined}
               invalid={s.error===invalidKeyMessage || undefined}

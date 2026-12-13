@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-13 · Use `key` for the shared sign-in field. Verified the local label and 82 client tests.
+
 - Codex · 2026-12-13 · Archive the 2022 intake in both pickers and Schedule. Allow copying sent messages and editing the composer.
 
 - Codex · 2026-12-13 · Expert and Chat share a slower language dissolve. The globe stays interactive during each change.
