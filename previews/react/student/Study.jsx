@@ -143,53 +143,88 @@ function ChatHistory({history,active,quiz,reveal,...props}){
   </section>
 }
 
-export default function Study({state:s,active,expanded,fold}){
-  const chat=useRef(null)
-  const screen=useScreen(chat,active)
-  const input=useRef(null)
-  const [revealed,setRevealed]=useState(null)
+// Layout adapted from assistant-ui's Grok example (MIT, see assistant-ui.LICENSE).
+// One composer stays mounted as the empty view turns into a conversation.
+function Composer({state:s,active,expanded,fold,input,quiz,send}){
   const [focused,setFocused]=useState(false)
+  const latest=s.history.at(-1)
+  const welcome=!latest
+  const subject=s.banks?.find(row=>row.id===s.bank)?.title
   const t=lessonCopy(s.lang)
   const [first]=lessonEntries(s)
-  const history=s.history
-  const latest=history.at(-1)
-  const kind=lessonOf(latest)
-  const quiz=kind==='recall' && latest.id!==revealed ? latest.id : null
   const prompt=quiz?t.attempt:s.t[0]
   const shortcuts=first?.id==='illustration/breathing'
     ? anatomySuggestions(latest,s.lang)
     : first?[first.q,t.osteon]:[]
   const choices=quiz||!focused?[]:s.query.trim()?s.choices:shortcuts.filter(q=>q!==latest?.title)
-  const send=useCallback((q,answerId)=>{
-    if(s.busy || !q.trim())return
-    if(!matchMedia('(pointer:coarse)').matches)input.current?.focus({preventScroll:true})
-    else input.current?.blur()
-    setFocused(false)
-    ask(q,answerId,prepareReply)
-  },[s.busy])
-  const reveal=useCallback(()=>setRevealed(quiz),[quiz])
-  useEffect(()=>{if(!active)setFocused(false)},[active])
-  return <div className="chat" {...screen}>
-    <ChatHistory bank={s.bank} history={history} lang={s.lang} onAsk={send} busy={s.busy}
-      active={active} quiz={quiz} reveal={reveal}/>
-    <motion.form className="dock" hidden={!active} style={{'--fold':fold}} inert={expanded} onSubmit={event=>{event.preventDefault();send(s.query,quiz?'illustration/diaphragm':undefined)}}
+  useLayoutEffect(()=>{setFocused(false)},[active,latest?.id])
+  useLayoutEffect(()=>{
+    if(!active)return
+    const node=input.current
+    const reader=node.closest('.student')
+    function fit(){
+      node.style.height='0px'
+      node.style.height=node.scrollHeight+'px'
+      reader.style.setProperty('--composer-growth',Math.max(0,node.offsetHeight-44)+'px')
+    }
+    fit()
+    const observer=new ResizeObserver(([entry])=>{
+      if(entry.contentRect.width>0)fit()
+    })
+    observer.observe(node.parentElement)
+    return ()=>{
+      observer.disconnect()
+      reader.style.removeProperty('--composer-growth')
+    }
+  },[active,input,s.query,prompt])
+  return (
+    <motion.form className="dock" data-empty={!s.query.trim()} hidden={!active} style={{'--fold':fold}} inert={expanded} onSubmit={event=>{event.preventDefault();send(s.query,quiz?'illustration/diaphragm':undefined)}}
       onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false)}}>
+      {welcome && <h1 className="welcome-title" dir="auto">{subject || '21'}</h1>}
       {choices.length>0&&<div className="suggestions" onMouseDown={e=>e.preventDefault()}>
         <Matches questions={choices} onAsk={send} busy={s.busy}/>
       </div>}
       <div className="composer">
-        <input ref={input} value={s.query} onChange={event=>{search(event.target.value);setFocused(true)}}
+        <textarea rows={1} ref={input} value={s.query} onChange={event=>{search(event.target.value);setFocused(true)}}
           onFocus={()=>setFocused(true)} onClick={()=>setFocused(true)}
-          onKeyDown={e=>{if(e.key==='Escape')setFocused(false)}}
+          onKeyDown={event=>{
+            if(event.key==='Escape')setFocused(false)
+            if(event.key==='Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode!==229){
+              event.preventDefault()
+              if(!event.repeat)event.currentTarget.form.requestSubmit()
+            }
+          }}
           aria-label={prompt} placeholder={prompt} maxLength={500} enterKeyHint="send" autoComplete="off"/>
         <SmoothButton type="submit" shape="pill" size="icon-lg" variant="soft"
           disabled={s.busy||!s.query.trim()} aria-label={s.t[0]}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 21V3m-7 7 7-7 7 7"/>
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 20V4m-7 7 7-7 7 7"/>
           </svg>
         </SmoothButton>
       </div>
     </motion.form>
+  )
+}
+
+export default function Study({state:s,active,expanded,fold}){
+  const chat=useRef(null)
+  const screen=useScreen(chat,active)
+  const input=useRef(null)
+  const [revealed,setRevealed]=useState(null)
+  const history=s.history
+  const latest=history.at(-1)
+  const quiz=lessonOf(latest)==='recall' && latest.id!==revealed ? latest.id : null
+  const send=useCallback((q,answerId)=>{
+    if(s.busy || !q.trim())return
+    if(!matchMedia('(pointer:coarse)').matches)input.current?.focus({preventScroll:true})
+    else input.current?.blur()
+    ask(q,answerId,prepareReply)
+  },[s.busy])
+  const reveal=useCallback(()=>setRevealed(quiz),[quiz])
+  return <div className="chat" {...screen}>
+    <ChatHistory bank={s.bank} history={history} lang={s.lang} onAsk={send} busy={s.busy}
+      active={active} quiz={quiz} reveal={reveal}/>
+    <Composer state={s} active={active} expanded={expanded} fold={fold} input={input} quiz={quiz} send={send}/>
   </div>
 }

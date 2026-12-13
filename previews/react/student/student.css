@@ -26,12 +26,20 @@
   --card-inset:calc(var(--rail-inset) - 5px);
   --pad:clamp(18px,5.65vw,30px);
   position:relative;margin:auto;width:min(100%,620px);
-  height:calc(100dvh - var(--keyboard-gap,0px));
-  padding-block:env(safe-area-inset-top) max(14px,env(safe-area-inset-bottom));
+  --view-height:calc(100dvh - var(--keyboard-gap,0px));
+  --safe-bottom:max(14px,env(safe-area-inset-bottom));
+  --composer-growth:0px;
+  --dock-y:0px;
+  height:var(--view-height);
+  padding-block:env(safe-area-inset-top) var(--safe-bottom);
   display:grid;grid-template: minmax(0,1fr) var(--nav-height) / minmax(0,1fr);row-gap:var(--nav-gap);
   color:var(--ink);background:var(--paper);font:400 17px/1.3 'Helvetica Neue',system-ui,sans-serif;
   -webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;
 }
+.student[data-welcome]{
+  --dock-y:calc((var(--nav-height) + env(safe-area-inset-top) + var(--safe-bottom) + var(--composer-growth) - var(--view-height)) / 2);
+}
+.student .reader-nav,.student .dock{translate:0 var(--dock-y)}
 .student :is(button,input):focus-visible {outline:2px solid var(--pencil);outline-offset:2px}
 .student [hidden]{display:none!important}
 .reader-nav{
@@ -43,6 +51,7 @@
 .reader-nav::before{
   content:"";position:absolute;z-index:-2;inset:0;border-radius:inherit;
   inset-block:calc((var(--nav-height) - var(--book-size)) / 2 * var(--fold));
+  inset-block-start:calc(((var(--nav-height) - var(--book-size)) / 2 - var(--composer-growth)) * var(--fold));
   inset-inline-start:calc((var(--book-size) + var(--book-gap)) * var(--fold));
   background:var(--wash);box-shadow:inset 0 0 0 1px transparent;
 }
@@ -65,6 +74,10 @@
 .student[data-compact] .reader-nav{pointer-events:none}
 .student[data-compact] .reader-nav::before,.student[data-compact] .tab-lens::before{
   background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);
+}
+.student[data-compact] .reader-nav::before{
+  border-radius:calc(var(--book-size) / 2);
+  background:color-mix(in srgb,var(--surface) 72%,var(--paper));
 }
 .student[data-compact] .reader-nav button:first-of-type{pointer-events:auto}
 .reader-nav button:first-of-type{
@@ -108,7 +121,7 @@
 .student .pages>.reader-card{min-height:100%;display:flex;flex-direction:column}
 .student .pages .action{width:min(100%,296px);margin-inline:auto}
 @media(max-height:580px){
-  .student{--nav-gap:10px;--nav-height:62px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .student{--nav-gap:10px;--nav-height:62px;--safe-bottom:max(8px,env(safe-area-inset-bottom))}
   .student .reader-nav svg{width:25px;height:25px}
   .student .pages{padding-top:10px}
 }
@@ -116,7 +129,7 @@
 .student-status:not(:empty){position:absolute;inset-inline-end:var(--rail-inset);top:env(safe-area-inset-top);z-index:6}
 .student-status .status-icon{background:var(--surface);border-radius:50%}
 .student .chat {
-  --underlay:calc(var(--nav-height) + var(--nav-gap));
+  --underlay:calc(var(--nav-height) + var(--nav-gap) + var(--composer-growth));
   display:contents
 }
 .student .turns {
@@ -124,7 +137,7 @@
   display:flex;flex-direction:column;
   --end-space:22px;
   padding:17px var(--card-inset) calc(var(--underlay) + var(--end-space));overflow-wrap:anywhere;
-  margin-bottom:calc(-1 * var(--underlay));
+  margin-bottom:calc(-1 * (var(--nav-height) + var(--nav-gap)));
   scroll-padding-bottom:calc(var(--underlay) + var(--end-space));
   container-type:size;
   overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:none;
@@ -197,12 +210,13 @@
 .student .forearm .plate {flex-basis:var(--drawing-size)}
 .student .forearm .scale {margin:14px 0 16px}
 .student .dock{
-  grid-area:2/1;position:relative;z-index:6;bottom:auto;align-self:center;
+  grid-area:2/1;position:relative;z-index:6;bottom:auto;align-self:end;
+  margin-bottom:calc((var(--nav-height) - var(--book-size)) / 2);
   margin-inline:var(--rail-inset);padding:0;pointer-events:none;
   opacity:clamp(0,2.4 * var(--fold) - 1.4,1);
   transform:translateY(calc(-7px * (1 - var(--fold))));
 }
-.student .dock:not([inert]) :is(input,button,.suggestions,.matches){pointer-events:auto}
+.student .dock:not([inert]) :is(textarea,button,.suggestions,.matches){pointer-events:auto}
 .student .matches{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--corner-panel);corner-shape:var(--corner-shape);
   box-shadow:var(--card-shadow);display:grid;padding:5px;max-height:30dvh;overflow:auto;overscroll-behavior:contain
@@ -215,19 +229,36 @@
 .student .matches button:focus-visible {outline-offset:-2px}
 .student .suggestions {position:absolute;inset-inline:0;bottom:calc(100% + 16px)}
 .student .composer {
-  display:flex;align-items:center;gap:8px;margin-inline-start:calc(var(--book-size) + var(--book-gap) + 16px);padding-inline-end:6px
+  display:flex;align-items:flex-end;gap:8px;margin-inline-start:calc(var(--book-size) + var(--book-gap) + 18px);padding:6px 0;padding-inline-end:6px
 }
-.student:has(.composer input:focus) .reader-nav::before{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 38%,var(--line))}
-.student .composer input {
-  flex:1;min-width:0;min-height:40px;padding:0;outline:none;
-  background:none;color:var(--ink);font:400 17px/1.22 'Helvetica Neue',system-ui,sans-serif;caret-color:var(--pencil)
+.student:has(.composer textarea:focus) .reader-nav::before{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 38%,var(--line))}
+.student .composer textarea {
+  flex:1;min-width:0;min-height:44px;max-height:clamp(68px,calc(var(--view-height) * .24),140px);
+  padding:10px 0;outline:none;resize:none;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;
+  background:none;color:var(--ink);font:400 17px/24px 'Helvetica Neue',system-ui,sans-serif;caret-color:var(--pencil)
 }
-.student .composer input::placeholder{color:var(--muted)}
+.student .composer textarea::placeholder{color:var(--muted)}
 .student .composer > button[type=submit]{
   width:44px;height:44px;flex:none;border-radius:50%;padding:0;background:var(--ink);color:var(--surface);
   box-shadow:none
 }
-.student .composer > button[type=submit] svg {width:22px;height:22px}
+.student .composer > button[type=submit] svg{width:21px;height:21px}
+.student .dock[data-empty=true] .composer>button{opacity:.55}
+.student .welcome-title{
+  position:absolute;bottom:calc(100% + 24px);inset-inline:0;text-align:center;
+  text-wrap:balance;overflow-wrap:anywhere;letter-spacing:-.03em;
+  font:700 clamp(28px,7vw,40px)/1.15 var(--book)
+}
+.student .welcome-title:dir(rtl){letter-spacing:normal}
+.student[data-welcome] .suggestions{bottom:auto;top:calc(100% + 14px)}
+.student[data-welcome] .suggestions .matches{
+  max-height:clamp(44px,calc((var(--view-height) - var(--composer-growth)) / 2 - 68px),240px)
+}
+@media(prefers-reduced-motion:no-preference){
+  .student .reader-nav,.student .dock{transition:translate .42s cubic-bezier(.22,.7,.25,1)}
+  .student .composer>button svg{transition:scale .18s var(--press-ease)}
+  .student .dock[data-empty=true] .composer>button svg{scale:.86}
+}
 .student .subject-menu {
   --picker-surface:var(--surface);--picker-ink:var(--ink);--picker-muted:var(--muted);
   --picker-fill:var(--wash);--picker-accent:var(--ink);
@@ -236,7 +267,7 @@
 @media(max-width:359px){
   .student .composer{gap:4px;margin-inline-start:calc(var(--book-size) + var(--book-gap) + 12px)}
   .reader-nav button{font-size:12px}
-  .student .composer input{font-size:16px}
+  .student .composer textarea{font-size:16px}
 }
 @media(max-height:680px){
   .student .turns{padding-top:12px;--end-space:12px}

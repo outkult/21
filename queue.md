@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-13 · Center the empty Study composer and dock it after the first message. Keep the folding book and interactive cards.
+
 - Codex · 2026-12-13 · Chat starts above the composer and follows new replies until the reader scrolls up.
 
 - Codex · 2026-12-13 · Hold the lungs to pause. Drag to control breathing and release to resume.

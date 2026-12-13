@@ -31,7 +31,7 @@ export default function Student({state,session,status}){
     if(bank!==state.bank)await chooseBank(bank)
     if(snapshot().bank===bank)select(0)
   }
-  return <main className="student" data-compact={compact||undefined} {...artworkEvents}
+  return <main className="student" data-compact={compact||undefined} data-welcome={tab===0 && !state.history.length || undefined} {...artworkEvents}
     onKeyDown={event=>{if(expanded && event.key==='Escape')setExpanded(false)}}
     onPointerDownCapture={event=>{if(expanded && !event.target.closest('.reader-nav'))setExpanded(false)}}>
     <div className="student-status">{status}</div>
