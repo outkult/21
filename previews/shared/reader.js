@@ -1,3 +1,4 @@
+import {restorePosition} from './resume.js'
 import {offlineStore} from './offline.js'
 import {matchQuestions} from './matching.js'
 import * as licensed from '../../assets/session.js'
@@ -87,9 +88,11 @@ async function bindCache() {
   const conversations = owner.chatSecret ? await owner.chatSecret().then(offlineStore) : bundles
   const saved = await bundles?.selectedBank?.().catch(()=>undefined)
   if(owner!==session)return
+  const page=owner===licensed ? (await restorePosition(bundles))?.studentPage : null
+  if(owner!==session)return
   cache=bundles
   journal=conversations
-  selectedBank = session.initialBank ?? saved ?? session.defaultBank
+  selectedBank = session.initialBank ?? page?.bank ?? saved ?? session.defaultBank
   linkedCard = session.initialCard
 }
 let serial = 0, deviceRestoreFailed = false
@@ -130,6 +133,8 @@ document.addEventListener('visibilitychange',checkDeadline)
 async function load(cached = bundleInUse, bank = selectedBank, lang) {
   const owner=session
   if(!lang && current() && state.canChangeLanguage)lang=state.lang
+  if(!lang && !current() && owner===licensed && globalThis.history?.state?.studentPage?.bank===bank)
+    lang=history.state?.studentPage?.lang
   if(!lang && cached?.canChangeLanguage)lang=cached.lang
   const response = await owner.api('/state', {offline:true,edition:cached?.edition,bank,lang}, true)
   if(session!==owner)return

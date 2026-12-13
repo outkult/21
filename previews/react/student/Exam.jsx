@@ -1,3 +1,4 @@
+import {trackScroll} from '../../shared/resume.js'
 import useScreen from './useScreen'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import {practiceTicket} from '../../shared/reader'
@@ -47,6 +48,7 @@ export default function Exam({state,active,sample}){
   useLayoutEffect(()=>{
     if(!sample)rememberPage(state,{ticket:ticketBookmark(ticket)})
   },[ticket,sample,state.bank,state.lang])
+  const resumeTop=useRef(savedPage(state).examTop)
   const [seconds,setSeconds]=useState(duration)
   const page=useRef(null), count=useRef(ticket?.number??0)
   const screen=useScreen(page,active,ticket)
@@ -69,11 +71,19 @@ export default function Exam({state,active,sample}){
     return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',update)}
   },[active,until,ticket])
   useLayoutEffect(()=>{
-    page.current.scrollTop=0
+    page.current.scrollTop=resumeTop.current??0
+    resumeTop.current=undefined
     if(active && !page.current.contains(document.activeElement)){
       page.current.querySelector(ticket?.review?'h2':'h1')?.focus({preventScroll:true})
     }
   },[ticket])
+  useLayoutEffect(()=>{
+    if(!active || sample)return
+    const node=page.current
+    const save=top=>rememberPage(state,{examTop:top})
+    save(node.scrollTop)
+    return trackScroll(node,save)
+  },[active,ticket,sample,state.bank,state.lang])
   function start(){
     const preview=sample?.bank===state.bank ? sample : null
     const useSample=preview && count.current===0

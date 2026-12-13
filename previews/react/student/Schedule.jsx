@@ -1,3 +1,4 @@
+import {trackScroll} from '../../shared/resume.js'
 import Globe from '../Globe'
 import {languageNames} from '../expert/languages'
 import {changeLanguage} from '../../shared/reader'
@@ -114,13 +115,8 @@ export default function Schedule({state,active,calendar,study}){
     if(!active || calendar)return
     const node=page.current
     node.scrollTop=savedPage(state).scheduleTop??0
-    const save=()=>rememberPage(state,{scheduleTop:node.scrollTop})
-    window.addEventListener('pagehide',save)
-    document.addEventListener('visibilitychange',save)
-    return ()=>{
-      window.removeEventListener('pagehide',save)
-      document.removeEventListener('visibilitychange',save)
-    }
+    const save=top=>rememberPage(state,{scheduleTop:top})
+    return trackScroll(node,save)
   },[active,calendar,state.bank,state.lang])
   useLayoutEffect(()=>{if(active)setVisited(true)},[active])
   return <section className="pages schedule" aria-label={state.t[4]} {...screen}>

@@ -1,3 +1,4 @@
+import {restorePosition,rememberPosition,trackScroll} from '../../shared/resume.js'
 import Globe from '../Globe'
 import {isRTL, languageNames} from './languages'
 import React,{useCallback,useMemo,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react'
@@ -643,6 +644,7 @@ function OperatorChat({session,bank,lang}){
 function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   const s=useSyncExternalStore(session.subscribe,session.snapshot)
   const [language,setLanguage]=useState(()=>{
+    if(history.state?.expertLanguage)return history.state.expertLanguage
     try{return sessionStorage.getItem('21-expert-language')}catch{return null}
   })
   const available=useMemo(()=>Object.keys(languageNames).filter(code=>s.exam?.title?.[code] &&
@@ -652,6 +654,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   const direction=isRTL(lang) ? -1 : 1
   const rememberLanguage=useCallback(code=>{
     setLanguage(code)
+    rememberPosition({expertLanguage:code})
     try{sessionStorage.setItem('21-expert-language',code)}catch{}
   },[])
   useEffect(()=>{
@@ -728,7 +731,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     renderedExam.current=exam
   },[s.exam?.exam])
   const [editing,setEditing]=useState(false)
-  const lastCard=useRef(null),listScroll=useRef(0),commentBox=useRef(null),page=useRef(null)
+  const lastCard=useRef(null),listScroll=useRef(history.state?.listTop??0),commentBox=useRef(null),page=useRef(null)
   const t=copy[lang], id=s.card?.id
   const sections=useMemo(()=>{
     const exam=s.exam
@@ -744,14 +747,18 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   const [chat,setChat]=useState(()=>history.state?.chat===true)
   const chatting=chat && s.verified && s.canChat && !s.locked && !!s.exam
   useEffect(()=>{
-    function restoreMode(){setChat(history.state?.chat===true)}
+    function restoreMode(){
+      rememberPosition()
+      setChat(history.state?.chat===true)
+    }
     window.addEventListener('popstate',restoreMode)
     return ()=>window.removeEventListener('popstate',restoreMode)
   },[])
   function enterChat(){
     if(!s.canChat || s.card || s.busy || follow || subjectOpen)return
     void session.flush()
-    history.pushState({...history.state,chat:true,studentPage:null},'')
+    rememberPosition({listTop:window.scrollY})
+    rememberPosition({chat:true,studentPage:null},true)
     setChat(true)
   }
   const themeSection=!chatting && s.exam && !s.locked ? (id ? s.exam.cards.find(row=>row.id===id)?.section : returnSection ?? listSection) || 1 : null
@@ -818,16 +825,23 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     }
   },[id])
   const lastReadingId=useRef(null)
+  const resumeCard=useRef(history.state?.expertCard===id ? history.state?.cardTop : 0)
   useLayoutEffect(()=>{
     setEditing(false)
     if (id) {
       lastCard.current=id
-      window.scrollTo({top:0,behavior:lastReadingId.current && !reduced ? 'smooth' : 'instant'})
+      if(!resumeCard.current)window.scrollTo({top:0,behavior:lastReadingId.current && !reduced ? 'smooth' : 'instant'})
       lastReadingId.current=id
       return
     }
     lastReadingId.current=null
   },[id,reduced])
+  // The deck has no scrollable height until its first card measurement commits.
+  useLayoutEffect(()=>{
+    if(!id || !cardHeight || !resumeCard.current)return
+    window.scrollTo({top:resumeCard.current,behavior:'instant'})
+    resumeCard.current=0
+  },[id,cardHeight])
   useLayoutEffect(()=>{
     if (id || s.busy || !lastCard.current) return
     const row=page.current?.querySelector(`.subject-questions:not([inert]) [data-card-id="${CSS.escape(lastCard.current)}"]`)
@@ -841,6 +855,15 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
       window.scrollBy({top:rect.top-header.bottom-32,behavior:'instant'})
     }
   },[id,s.busy])
+  useLayoutEffect(()=>{
+    if(chatting || !s.verified || !s.exam || s.locked)return
+    if(!id && !lastCard.current && !returnBounds.current && history.state?.listTop!=null)
+      window.scrollTo({top:history.state.listTop,behavior:'instant'})
+    return trackScroll(window,top=>{
+      if(history.state?.chat || (history.state?.expertCard??null)!==(id??null))return
+      rememberPosition(id ? {cardTop:top} : {listTop:top})
+    })
+  },[chatting,s.verified,s.exam?.exam,s.locked,id])
   const listVisible = !chatting && s.verified && !!s.exam && !id && !s.locked
   useLayoutEffect(()=>{
     if (!listVisible || returnBounds.current) return
@@ -936,7 +959,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     setReturnSection(cards[index]?.section)
     session.open(null,editing ? 'fix' : undefined)
   }
-  function openCard(row){returnBounds.current=null;setReturnSection(null);listScroll.current=window.scrollY;session.open(row.id)}
+  function openCard(row){returnBounds.current=null;setReturnSection(null);listScroll.current=window.scrollY;rememberPosition({listTop:listScroll.current});session.open(row.id)}
   function flagCard(firstCharacter) {
     if(session.snapshot().busy || disabled) return
     flushSync(()=>setEditing(true))
@@ -1037,7 +1060,10 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
       </AnimatePresence>
     </main></div>
 }
-export async function mount(key,subject=history.state?.subject){
+export async function mount(key,subject){
+  const homeCache=key ? await offlineStore(new TextEncoder().encode('expert:'+key)).catch(()=>null) : null
+  await restorePosition(homeCache,true)
+  subject ??= history.state?.subject
   let home=history.state?.home
   let returningToGate=false
   let switching=false
@@ -1046,7 +1072,7 @@ export async function mount(key,subject=history.state?.subject){
   let saved
   async function createSession(target){
     const tag=target && target!==home ? ':'+target : ''
-    const cache=key ? await offlineStore(new TextEncoder().encode('expert:'+key+tag)).catch(()=>null) : null
+    const cache=tag ? await offlineStore(new TextEncoder().encode('expert:'+key+tag)).catch(()=>null) : homeCache
     return reviewSession(key,fetch,Date.now,cache,target,expertDevice)
   }
   let session=await createSession(subject)
@@ -1071,7 +1097,7 @@ export async function mount(key,subject=history.state?.subject){
     if(!home)home=state.exam.exam
     const card=state.card?.id ?? null
     if(history.state?.home!==home || (history.state?.expertCard ?? null)!==card){
-      history.replaceState({...history.state,home,expertCard:card},'')
+      rememberPosition({home,expertCard:card,cardTop:0})
     }
   }
   function render(retrySubject){
@@ -1093,7 +1119,7 @@ export async function mount(key,subject=history.state?.subject){
       }
       unsubscribe()
       session=next
-      history.replaceState({home,subject:target},'')
+      rememberPosition({home,subject:target,expertCard:null,listTop:0,cardTop:0})
       unsubscribe=session.subscribe(rememberView)
       previousSubjectScroll.current=window.scrollY
       render()

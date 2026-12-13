@@ -23,6 +23,9 @@ export async function offlineStore(secret) {
   const slot = bank => bank ? bankPrefix+bank : id
   const clear = bank => transaction('readwrite',store => store.delete(slot(bank)))
   return {
+    resumeSlot:id,
+    position:()=>transaction('readonly',store=>store.get(id+'/position')),
+    savePosition:view=>transaction('readwrite',store=>store.put(view,id+'/position')),
     clear,
     selectedBank:()=>transaction('readonly',store=>store.get(id+'/selection')),
     selectBank:bank=>transaction('readwrite',store=>store.put(bank,id+'/selection')),
