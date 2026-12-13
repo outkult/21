@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-13 · Chat starts above the composer and follows new replies until the reader scrolls up.
+
 - Codex · 2026-12-13 · Hold the lungs to pause. Drag to control breathing and release to resume.
 
 - Codex · 2026-12-13 · Reopen the last mode and page on this device. Study resumes at the newest message.

@@ -121,7 +121,8 @@
 }
 .student .turns {
   position:relative;isolation:isolate;overflow:auto;flex:1;min-height:0;
-  --end-space:18px;
+  display:flex;flex-direction:column;
+  --end-space:22px;
   padding:17px var(--card-inset) calc(var(--underlay) + var(--end-space));overflow-wrap:anywhere;
   margin-bottom:calc(-1 * var(--underlay));
   scroll-padding-bottom:calc(var(--underlay) + var(--end-space));
@@ -138,15 +139,16 @@
     transparent calc(100% - 8px));
 }
 .student .turns::-webkit-scrollbar{display:none}
+.student .conversation{flex:none;min-width:0;margin-block-start:auto}
 .history-edge{height:1px}
-.student .turn {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-.student .turn+.turn{margin-top:28px}
+.student .turn {display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+.student .turn+.turn{margin-top:40px}
 .student .turns,.student .turns *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .student .asked{
   justify-self:end;max-width:86%;margin-inline:var(--pad);
-  line-height:22px;white-space:pre-wrap;text-align:start
+  line-height:1.45;white-space:pre-wrap;text-align:start
 }
-.student .chat-response>p,.student .reply-text{padding-inline:var(--pad)}
+.student .chat-response>p,.student .reply-text{padding-inline:var(--pad);line-height:1.5}
 .student .reply-text{font-family:var(--book);min-width:0}
 .student .reply-text h2{font:700 clamp(22px,6.65vw,26px)/1.1 var(--book);text-wrap:pretty;margin:0 0 18px}
 .student .chat-thinking{min-height:22px}
@@ -168,6 +170,8 @@
 .student .joint-figure text{font-family:var(--book)}
 .student .joint-figure svg {filter:saturate(.75)}
 .student .explanation{font:400 19px/1.15 var(--book);text-wrap:pretty}
+.student .turn .explanation{line-height:1.45}
+.student .turn .review-answer{line-height:1.55}
 .student .ink-drawing {display:block;max-width:100%;height:auto;object-fit:contain;margin-inline:auto;mix-blend-mode:multiply}
 .student .reader-card{isolation:isolate}
 .student .action{
@@ -189,7 +193,7 @@
 }
 .student .breath-drawing canvas{width:min(100%,var(--drawing-size) * 320 / 334)}
 .student .breath-figure,.student .forearm{font:400 16px/1.25 'Helvetica Neue',system-ui,sans-serif}
-.student .breath-figure .explanation,.student .forearm .explanation{min-height:3.45em}
+.student .turn :is(.breath-figure,.forearm) .explanation{min-height:4.35em}
 .student .forearm .plate {flex-basis:var(--drawing-size)}
 .student .forearm .scale {margin:14px 0 16px}
 .student .dock{
@@ -236,7 +240,8 @@
 }
 @media(max-height:680px){
   .student .turns{padding-top:12px;--end-space:12px}
-  .student .turn{gap:10px}
+  .student .turn{gap:22px}
+  .student .turn+.turn{margin-top:32px}
   .student .forearm .scale{margin-block:4px 6px}
   .student .reply-card[data-lesson]{padding-block:14px}
   .student .reply-card[data-lesson]{--drawing-size:clamp(160px,100cqh - 203px,310px)}

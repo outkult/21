@@ -71,6 +71,8 @@ const StudyReply=React.memo(function StudyReply({message,lang,onAsk,busy,fresh,.
 function ChatHistory({history,active,quiz,reveal,...props}){
   const [count,setCount]=useState(4)
   const scroll=useRef(null)
+  const thread=useRef(null)
+  const following=useRef(true)
   const sentinel=useRef(null)
   const anchor=useRef(null)
   const armPose=useRef(2)
@@ -87,13 +89,33 @@ function ChatHistory({history,active,quiz,reveal,...props}){
   useLayoutEffect(()=>{
     if(!active){seen.current=latest?.id;return}
     if(!latest)return
-    const id=latest.id+':'+Boolean(latest.pending)
-    if(shown.current===id)return
-    shown.current=id
     const box=scroll.current
-    // Align the question at the top for long answers. A short turn stays
-    // above the composer, without jumping past the beginning of its reply.
-    box.scrollTop=box.lastElementChild.offsetTop-parseFloat(getComputedStyle(box).paddingTop)
+    if(shown.current!==latest.id)following.current=true
+    shown.current=latest.id
+    let lastTop=box.scrollTop
+    function follow(){
+      if(!following.current)return
+      box.scrollTop=box.scrollHeight
+      lastTop=box.scrollTop
+    }
+    function onScroll(){
+      // Content can grow between a programmatic scroll and its event.
+      // Only scrolling up should release the bottom anchor.
+      const top=box.scrollTop
+      if(box.scrollHeight-box.clientHeight-top<=8)following.current=true
+      else if(top<lastTop)following.current=false
+      lastTop=top
+    }
+    follow()
+    // The keyboard, illustrations and pending replies can resize independently.
+    const sizes=new ResizeObserver(follow)
+    sizes.observe(box)
+    sizes.observe(thread.current)
+    box.addEventListener('scroll',onScroll,{passive:true})
+    return ()=>{
+      sizes.disconnect()
+      box.removeEventListener('scroll',onScroll)
+    }
   },[active,latest?.id,latest?.pending])
   useEffect(()=>{
     if(!older || !active)return
@@ -112,10 +134,12 @@ function ChatHistory({history,active,quiz,reveal,...props}){
     return ()=>observer.disconnect()
   },[older,count,history.length,active])
   return <section ref={scroll} className="turns" aria-live="polite">
-    {older && <div ref={sentinel} aria-hidden="true" className="history-edge"/>}
-    {history.slice(-count).map((message,i,turns)=><StudyReply key={message.id} message={message} {...props}
-      fresh={message===latest && message.fresh && seen.current!==message.id}
-      mode={recallMode(message,turns[i+1],quiz)} reveal={reveal} armPose={armPose} active={active}/>)}
+    <div className="conversation" ref={thread}>
+      {older && <div ref={sentinel} aria-hidden="true" className="history-edge"/>}
+      {history.slice(-count).map((message,i,turns)=><StudyReply key={message.id} message={message} {...props}
+        fresh={message===latest && message.fresh && seen.current!==message.id}
+        mode={recallMode(message,turns[i+1],quiz)} reveal={reveal} armPose={armPose} active={active}/>)}
+    </div>
   </section>
 }
 
