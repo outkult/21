@@ -1,3 +1,4 @@
+import {activeCatalog} from '../catalog.js'
 import {trackScroll} from '../../shared/resume.js'
 import Globe from '../Globe'
 import {changeLanguage,resetChat} from '../../shared/reader'
@@ -158,6 +159,7 @@ function Calendar({state,calendar,study,page}){
 }
 
 export default function Schedule({state,active,calendar,study}){
+  const banks=activeCatalog(state.banks??[])
   const page=useRef(null)
   const screen=useScreen(page,active)
   const [visited,setVisited]=useState(false)
@@ -174,7 +176,7 @@ export default function Schedule({state,active,calendar,study}){
       :<article className="reader-card agenda">
         <div className="schedule-bar">
           <h1>
-            <BankChooser banks={state.banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
+            <BankChooser banks={banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
           </h1>
           <div className="schedule-tools">
             <Settings state={state} study={study}/>
@@ -186,10 +188,10 @@ export default function Schedule({state,active,calendar,study}){
           {state.dates?.map((date,i)=><section className="exam-date" key={date}>
             <h2>{state.t[i+6]}</h2><bdi dir="ltr">{date}</bdi>
           </section>)}
-          {[...new Set(state.banks?.map(bank=>bank.program))].map(program=>
+          {[...new Set(banks.map(bank=>bank.program))].map(program=>
             <section key={program} className="course-list">
               <h2>{programTitle(program,state.lang)}</h2>
-              {state.banks.filter(bank=>bank.program===program).map(bank=>
+              {banks.filter(bank=>bank.program===program).map(bank=>
                 <button type="button" key={bank.id} disabled={state.busy} onClick={()=>study(bank.id)}>
                   <span><bdi>{bank.title}</bdi><small>{state.t[2]} {bank.year} · {state.t[3]} {bank.semester}</small></span>
                   <Chevron/>

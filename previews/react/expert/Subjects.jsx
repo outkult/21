@@ -1,3 +1,4 @@
+import {activeCatalog} from '../catalog.js'
 import {AnimatePresence,motion,useIsPresent,useReducedMotion} from 'motion/react'
 import {isRTL} from './languages'
 import {programWheelGesture} from './wheel.js'
@@ -238,12 +239,16 @@ function SlidingExamWheel({direction,onChoose,...wheel}){
 }
 
 function ExamCatalog({catalog,exam,lang,onSelect,layout,explicitSelection}){
-  const entries=catalog.length ? catalog : legacyCatalog
+  const entries=catalog.length ? activeCatalog(catalog) : legacyCatalog
   const names=catalog.length ? Object.keys(programs).filter(name=>!explicitSelection || entries.some(row=>row.program===name))
     : entries.map(row=>row.program)
-  const yearsFor=name=>explicitSelection
-    ? [...new Set(entries.filter(row=>row.program===name).map(row=>row.year))].sort((a,b)=>a-b)
-    : Array.from({length:programs[name].years},(_,index)=>index+1)
+  const yearsFor=name=>{
+    const active=new Set(entries.filter(row=>row.program===name).map(row=>row.year))
+    if(explicitSelection)return [...active].sort((a,b)=>a-b)
+    const listed=new Set(catalog.filter(row=>row.program===name).map(row=>row.year))
+    return Array.from({length:programs[name].years},(_,index)=>index+1)
+      .filter(year=>!listed.has(year) || active.has(year))
+  }
   const current=entries.find(row=>row.status==='ready' && row.reader_course===exam)
   const [program,setProgram]=useState(current?.program ?? names[0])
   const [year,setYear]=useState(current?.year ?? (explicitSelection ? yearsFor(names[0])[0] : 2))
@@ -276,7 +281,7 @@ function ExamCatalog({catalog,exam,lang,onSelect,layout,explicitSelection}){
   const chooseProgram=name=>{
     setRollDirection(names.indexOf(name)>names.indexOf(program) ? 1 : -1)
     const availableYears=yearsFor(name)
-    const nextYear=explicitSelection ? (availableYears.includes(year) ? year : availableYears[0]) : Math.min(year,programs[name].years)
+    const nextYear=availableYears.includes(year) ? year : explicitSelection ? availableYears[0] : availableYears.at(-1)
     setProgram(name)
     setYear(nextYear)
     const ready=entries.filter(row=>row.program===name && row.year===nextYear && row.status==='ready' && row.reader_course)
