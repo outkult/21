@@ -2,13 +2,17 @@ import React,{useLayoutEffect,useState} from 'react'
 import {useReducedMotion,useSpring} from 'motion/react'
 import {chooseBank,snapshot} from '../../shared/reader'
 import Study from './Study'
+import {savedPage,rememberPage} from './page'
 import Exam from './Exam'
 import Schedule from './Schedule'
 import Navigation from './Navigation'
 import {artworkEvents} from './Artwork'
 
 export default function Student({state,session,status}){
-  const [tab,setTab]=useState(0)
+  const [tab,setTab]=useState(()=>[1,2].includes(savedPage(state).tab)?savedPage(state).tab:0)
+  useLayoutEffect(()=>{
+    rememberPage(state,{tab})
+  },[tab,state.bank,state.lang])
   const [expanded,setExpanded]=useState(false)
   const reduced=useReducedMotion()
   const compact=tab===0&&!expanded

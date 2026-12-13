@@ -69,7 +69,7 @@ function update(values) {
   listeners.forEach((fn) => fn())
 }
 
-let cache, bundleInUse, selectedBank, changingBank=false
+let cache, journal, bundleInUse, selectedBank, changingBank=false
 let cacheWork = Promise.resolve()
 function saveBundle(bundle) {
   const target = cache
@@ -80,8 +80,15 @@ function saveBundle(bundle) {
   return cacheWork
 }
 async function bindCache() {
-  cache = !session.studentCacheSecret ? null : await session.studentCacheSecret().then(offlineStore).catch(() => null)
-  const saved = await cache?.selectedBank?.().catch(()=>undefined)
+  const owner=session
+  const bundles = !owner.studentCacheSecret ? null : await owner.studentCacheSecret().then(offlineStore).catch(() => null)
+  // Operator Chat shares the turn journal across subjects without caching an
+  // expert grant or substituting a cached student lease for live authorization.
+  const conversations = owner.chatSecret ? await owner.chatSecret().then(offlineStore) : bundles
+  const saved = await bundles?.selectedBank?.().catch(()=>undefined)
+  if(owner!==session)return
+  cache=bundles
+  journal=conversations
   selectedBank = session.initialBank ?? saved ?? session.defaultBank
   linkedCard = session.initialCard
 }
@@ -130,7 +137,7 @@ async function load(cached = bundleInUse, bank = selectedBank, lang) {
     ? {...cached,validUntil:response.validUntil}
     : response
   await displayWithHistory(bundle)
-  if (bundle.year) await saveBundle(bundleInUse)
+  if (session===owner && bundle.year) await saveBundle(bundleInUse)
 }
 const chatScope = bundle => [bundle.lang,bundle.year,bundle.semester,...(bundle.bank ? [bundle.bank] : [])].join('-')
 function resolveTurns(bundle, turns, cards) {
@@ -155,6 +162,7 @@ function resolveTurns(bundle, turns, cards) {
 }
 
 async function displayWithHistory(bundle) {
+  const owner=session
   const {entries:bank,validUntil,...data} = bundle
   const t = session.translations[data.lang]
   const differentBank = data.bank !== state.bank || data.lang !== state.lang
@@ -170,8 +178,9 @@ async function displayWithHistory(bundle) {
   } else {
     history = (bundle.history || []).map(([q,a,title=q,choices=[],cardId]) =>
       ({id:++serial,q,a,title,choices,cardId}))
-    if (bundle.year && cache?.chatHistory) {
-      const local = await cache.chatHistory(chatScope(bundle)).catch(()=>[])
+    if (bundle.year && journal?.chatHistory) {
+      const local = await journal.chatHistory(chatScope(bundle)).catch(()=>[])
+      if(owner!==session)return
       history.push(...resolveTurns(bundle,local,cards))
     }
   }
@@ -216,9 +225,11 @@ export function leaveChat(adapter) {
   if(session!==adapter)return
   session=licensed
   cache=null
+  journal=null
   selectedBank=undefined
   checking=null
   pause('loading')
+  update({busy:false})
 }
 
 export function changeLanguage(lang) {
@@ -263,13 +274,14 @@ export function chooseBank(bank) {
 }
 async function perform(fn) {
   if (state.busy) return
+  const owner=session
   update({ busy: true, error: '' })
   try {
     await fn()
   } catch (e) {
-    update({ error: e.denied ? invalidKeyMessage : e.message })
+    if(session===owner)update({ error: e.denied ? invalidKeyMessage : e.message })
   } finally {
-    update({ busy: false })
+    if(session===owner)update({ busy: false })
   }
 }
 export async function start(requireLicense = false, adapter = licensed, supplements) {
@@ -277,7 +289,7 @@ export async function start(requireLicense = false, adapter = licensed, suppleme
   session = adapter
   const key = new URLSearchParams(location.hash.slice(1)).get('key')
   if (location.hash || location.search)
-    history.replaceState(null, '', location.pathname)
+    history.replaceState(key ? null : history.state, '', location.pathname)
   let restored = false
   if (!requireLicense || key) {
     try {
@@ -288,17 +300,21 @@ export async function start(requireLicense = false, adapter = licensed, suppleme
       return
     }
   }
+  if(session!==adapter)return
   deviceRestoreFailed = false
   try {
     if (restored) {
       await bindCache()
+      if(session!==adapter)return
       const saved = await cache?.read(selectedBank).catch(() => null)
+      if(session!==adapter)return
       const oldCombined = !saved?.bank && new Set(saved?.entries?.filter(entry=>String(entry.id).includes('/'))
         .map(entry=>entry.id.split('/')[0])).size>1
       try {
         await openBank(oldCombined ? null : saved, selectedBank)
         return
       } catch (e) {
+        if(session!==adapter)return
         if (!e.denied) {pause('reconnect');return}
         pause('license')
       }
@@ -306,7 +322,7 @@ export async function start(requireLicense = false, adapter = licensed, suppleme
     update({ screen: 'license' })
     if (key) await license(key)
   } catch (e) {
-    update({ screen: 'license', error: e.message })
+    if(session===adapter)update({ screen: 'license', error: e.message })
   }
 }
 export async function license(key) {
@@ -369,20 +385,27 @@ export function ask(value = state.query, answerId, prepare) {
     const original=entries
     let result=match()
     const delay=replyDelay(result,prepare?.(result))
-    await new Promise(resolve=>setTimeout(resolve,delay))
-    if(!current())return checkDeadline()
-    if(state.history.at(-1)?.id!==id)return
-    if(entries!==original)result=match()
-    const title=result.answer ? result.question : null
-    const choices=result.answer ? [] : result.choices
-    const replies=noMatchReplies[state.lang]
     const lastMiss=state.history.findLast(turn=>turn.title===null && turn.a)?.a
-    const reply=title===null && !choices.length ? replies[(replies.indexOf(lastMiss)+1)%replies.length] : undefined
+    const replies=noMatchReplies[state.lang]
+    function turn(){
+      const title=result.answer ? result.question : null
+      const choices=result.answer ? [] : result.choices
+      const reply=title===null && !choices.length ? replies[(replies.indexOf(lastMiss)+1)%replies.length] : undefined
+      return {q,title,choices,reply,cardId:result.cardId}
+    }
+    // Save the question and stable card reference before the presentation delay.
+    // On reload resolve it against the newly authorized edition.
+    const saved=journal?.appendChat?.(chatScope(bundleInUse),turn()).catch(()=>false)
+    await new Promise(resolve=>setTimeout(resolve,delay))
+    if(state.history.at(-1)?.id!==id)return
+    if(!current())return checkDeadline()
+    if(entries!==original)result=match()
+    const {title,choices,reply,cardId}=turn()
     const a=result.answer || reply || ''
-    const cardId=result.cardId
     update({history:[...state.history.slice(0,-1),{id,q,title,a,choices,cardId,fresh:true}]})
-    if(cache?.appendChat) await cache.appendChat(chatScope(bundleInUse),{q,title,choices,reply,cardId})
-    else {
+    if(saved){
+      if(await saved===false)throw Error(retryLabel[state.lang])
+    }else{
       bundleInUse={...bundleInUse,history:state.history.map(({q,a,title,choices,cardId})=>cardId ? [q,a,title,choices,cardId] : [q,a,title,choices])}
       await saveBundle(bundleInUse)
     }

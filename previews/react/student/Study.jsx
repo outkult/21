@@ -1,4 +1,5 @@
 import useScreen from './useScreen'
+import {savedPage,rememberPage} from './page'
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {motion} from 'motion/react'
 import {ask,search} from '../../shared/reader'
@@ -69,7 +70,9 @@ const StudyReply=React.memo(function StudyReply({message,lang,onAsk,busy,fresh,.
 })
 
 function ChatHistory({history,active,quiz,reveal,...props}){
-  const [count,setCount]=useState(4)
+  const route={bank:props.bank,lang:props.lang}
+  const resume=useRef(savedPage(route).study)
+  const [count,setCount]=useState(()=>resume.current?.count??4)
   const scroll=useRef(null)
   const sentinel=useRef(null)
   const anchor=useRef(null)
@@ -91,10 +94,30 @@ function ChatHistory({history,active,quiz,reveal,...props}){
     if(shown.current===id)return
     shown.current=id
     const box=scroll.current
+    if(resume.current){
+      const saved=resume.current
+      resume.current=null
+      if(saved.length===history.length && !saved.pending){
+        box.scrollTop=saved.top
+        return
+      }
+    }
     // Align the question at the top for long answers. A short turn stays
     // above the composer, without jumping past the beginning of its reply.
     box.scrollTop=box.lastElementChild.offsetTop-parseFloat(getComputedStyle(box).paddingTop)
   },[active,latest?.id,latest?.pending])
+  useLayoutEffect(()=>{
+    if(!active)return
+    function save(){
+      if(scroll.current)rememberPage(route,{study:{top:scroll.current.scrollTop,count,length:history.length,pending:!!latest?.pending}})
+    }
+    window.addEventListener('pagehide',save)
+    document.addEventListener('visibilitychange',save)
+    return ()=>{
+      window.removeEventListener('pagehide',save)
+      document.removeEventListener('visibilitychange',save)
+    }
+  },[active,count,history.length,latest?.pending,props.bank,props.lang])
   useEffect(()=>{
     if(!older || !active)return
     const node=sentinel.current

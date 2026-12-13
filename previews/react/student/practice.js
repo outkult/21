@@ -18,3 +18,17 @@ export function rate(ticket,again,now){
 export function clock(seconds){
   return [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
 }
+
+export function ticketBookmark(ticket){
+  if(!ticket || !ticket.questions.every(row=>row.id!=null))return null
+  const {number,until,review,queue}=ticket
+  return {number,until,review,queue,ids:ticket.questions.map(row=>row.id)}
+}
+
+export function restoreTicket(saved,select){
+  if(!saved?.ids?.length || !saved.queue?.length)return null
+  const {ids,number,until,review,queue}=saved
+  const questions=select(ids)
+  if(questions.length!==ids.length || questions.some((row,i)=>row.id!==ids[i]))return null
+  return {number,until,review,queue,questions}
+}

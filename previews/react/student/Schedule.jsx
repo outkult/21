@@ -2,6 +2,7 @@ import Globe from '../Globe'
 import {languageNames} from '../expert/languages'
 import {changeLanguage} from '../../shared/reader'
 import useScreen from './useScreen'
+import {savedPage,rememberPage} from './page'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import Artwork from './Artwork'
 import Subjects,{programTitle,SubjectChevron} from '../expert/Subjects'
@@ -109,6 +110,18 @@ export default function Schedule({state,active,calendar,study}){
   const page=useRef(null)
   const screen=useScreen(page,active)
   const [visited,setVisited]=useState(false)
+  useLayoutEffect(()=>{
+    if(!active || calendar)return
+    const node=page.current
+    node.scrollTop=savedPage(state).scheduleTop??0
+    const save=()=>rememberPage(state,{scheduleTop:node.scrollTop})
+    window.addEventListener('pagehide',save)
+    document.addEventListener('visibilitychange',save)
+    return ()=>{
+      window.removeEventListener('pagehide',save)
+      document.removeEventListener('visibilitychange',save)
+    }
+  },[active,calendar,state.bank,state.lang])
   useLayoutEffect(()=>{if(active)setVisited(true)},[active])
   return <section className="pages schedule" aria-label={state.t[4]} {...screen}>
     {(visited||active)&&(calendar?<Calendar state={state} calendar={calendar} study={study} page={page}/>

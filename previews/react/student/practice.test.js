@@ -41,3 +41,15 @@ test('an expired ticket can be rehearsed without re-triggering automatic review'
   assert.deepEqual(check(repeat).queue,[0])
   assert.equal(rate(check(repeat),false,ticket.until+500),null)
 })
+
+test('reload restores ticket order, review and deadline from IDs only',async()=>{
+  const {ticketBookmark,restoreTicket}=await import('./practice.js')
+  const rows=questions.map((q,id)=>({id,q,a:'private'}))
+  const ticket=check(draw(5,rows,start),2)
+  const bookmark=ticketBookmark(ticket)
+  assert.deepEqual(bookmark.ids,[0,1,2])
+  assert.equal(JSON.stringify(bookmark).includes('private'),false)
+  const updated=rows.map(row=>({...row,a:'updated'}))
+  assert.deepEqual(restoreTicket(bookmark,()=>updated),{...ticket,questions:updated})
+  assert.equal(restoreTicket(bookmark,()=>updated.slice(1)),null)
+})

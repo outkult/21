@@ -42,5 +42,3 @@
  @keyframes chat-reply{from{opacity:0;transform:translateY(14px) scale(.986)}}
  @keyframes chat-dot{0%,65%,100%{opacity:.35} 32%{opacity:1}}
 }
-
-.reader-mode{min-height:44px;padding:8px 16px;background:var(--wash);color:var(--ink);border-radius:var(--corner-control);corner-shape:var(--corner-shape)}

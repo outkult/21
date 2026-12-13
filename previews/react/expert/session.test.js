@@ -280,12 +280,15 @@ test('only a live W authorization can switch modes and a heartbeat can withdraw 
   t.after(session.dispose)
   await session.refresh()
   await assert.rejects(session.chat('first','ru'))
+  await assert.rejects(session.chatSecret())
   canChat=true
   await session.refresh()
+  assert.ok((await session.chatSecret()).byteLength)
   assert.equal((await session.chat('second','ar')).lang,'ar')
   assert.equal((await session.chat('second','fa')).lang,'fa')
   assert.equal((await session.chat('partial','fa')).lang,'ru')
   canChat=false
   await session.refresh()
   await assert.rejects(session.chat('second','ar'))
+  await assert.rejects(session.chatSecret())
 })

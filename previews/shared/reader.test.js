@@ -310,3 +310,45 @@ test('reply waits cover the four millisecond ranges and favor the early end',asy
     assert.ok(Number.isInteger(sample(.357)))
   }
 })
+
+test('W reload resolves a sent turn from the device without borrowing a student lease',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:100000})
+  globalThis.window=new EventTarget()
+  globalThis.document=Object.assign(new EventTarget(),{documentElement:{}})
+  globalThis.location={hash:'',search:''}
+  const turns=new Map()
+  t.mock.module('./offline.js',{exports:{offlineStore:async secret=>({
+    chatHistory:async scope=>turns.get(secret+scope)??[],
+    appendChat:async(scope,turn)=>turns.set(secret+scope,[turn])
+  })}})
+  let answer='old',identity='w',calls=0
+  const adapter={returnToExpert(){},restoreDevice:async()=>true,initialBank:'first',
+    chatSecret:async()=>identity,translations:{en:[]},
+    async api(path,{bank}){
+      calls++
+      return {bank,banks:[{id:'first'},{id:'second'}],lang:'en',year:2,semester:3,validUntil:500,history:[],
+        entries:[{id:'one',q:'First question',a:answer,terms:['First question']}]}
+    }}
+  const reader=await import('./reader.js?journal')
+  await reader.start(false,adapter)
+  const pending=reader.ask('First question')
+  assert.equal(reader.snapshot().history[0].pending,true)
+  assert.equal(turns.size,1)
+  reader.leaveChat(adapter)
+  answer='current'
+  const reopened=await import('./reader.js?reopened')
+  await reopened.start(false,adapter)
+  assert.equal(calls,2)
+  assert.equal(reopened.snapshot().history[0].a,'current')
+  await reopened.chooseBank('second')
+  assert.equal(reopened.snapshot().history.length,0)
+  await reopened.chooseBank('first')
+  assert.equal(reopened.snapshot().history.length,1)
+  reopened.leaveChat(adapter)
+  identity='another'
+  await reopened.start(false,adapter)
+  assert.equal(reopened.snapshot().history.length,0)
+  reopened.leaveChat(adapter)
+  t.mock.timers.tick(8000)
+  await pending
+})

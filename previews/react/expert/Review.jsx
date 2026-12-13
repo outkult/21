@@ -620,6 +620,26 @@ function ExamHeading({title,sections,section,onSection,exam,lang,onSubject,subje
     </Subjects>}
   </h1>
 }
+function OperatorChat({session,bank,lang}){
+  const [adapter]=useState(()=>{
+    const saved=history.state?.studentPage
+    let current=saved?.lang ?? lang
+    return {
+      translations,initialBank:saved?.bank ?? bank,
+      restoreDevice:async()=>true,
+      chatSecret:session.chatSecret,
+      returnToExpert:()=>history.back(),
+      async api(path,{bank,lang}){
+        if(path!=='/state')throw Error('Invalid request')
+        const bundle=await session.chat(bank,lang??current)
+        current=bundle.lang
+        return bundle
+      }
+    }
+  })
+  return <Reader session={adapter} requireLicense={false}/>
+}
+
 function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   const s=useSyncExternalStore(session.subscribe,session.snapshot)
   const [language,setLanguage]=useState(()=>{
@@ -665,7 +685,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   const headerStart=useRef(null)
   const headerAnimations=useRef([])
   const headerRef=useRef(null)
-  const headerParts=useCallback(()=>[...headerRef.current.querySelectorAll('.review-back-slot,.review-title-slot,.review-language,.review-count')],[])
+  const headerParts=useCallback(()=>[...headerRef.current.querySelectorAll('.review-back-slot,.review-title-slot,.review-tools,.review-count')],[])
   useLayoutEffect(()=>{
     const before=headerStart.current
     headerStart.current=null
@@ -721,23 +741,18 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   const [follow,setFollow]=useState(null)
   const [listSection,setListSection]=useState(0)
   const [returnSection,setReturnSection]=useState(null)
-  const [chat,setChat]=useState(null)
-  const chatting=!!chat && s.canChat && !s.locked
+  const [chat,setChat]=useState(()=>history.state?.chat===true)
+  const chatting=chat && s.verified && s.canChat && !s.locked && !!s.exam
+  useEffect(()=>{
+    function restoreMode(){setChat(history.state?.chat===true)}
+    window.addEventListener('popstate',restoreMode)
+    return ()=>window.removeEventListener('popstate',restoreMode)
+  },[])
   function enterChat(){
-    if(!s.canChat || s.card || s.busy || follow)return
+    if(!s.canChat || s.card || s.busy || follow || subjectOpen)return
     void session.flush()
-    let current=lang
-    setChat({
-      translations,initialBank:s.exam.exam,
-      restoreDevice:async()=>true,
-      returnToExpert:()=>setChat(null),
-      async api(path,{bank,lang}){
-        if(path!=='/state')throw Error('Invalid request')
-        const bundle=await session.chat(bank,lang??current)
-        current=bundle.lang
-        return bundle
-      }
-    })
+    history.pushState({...history.state,chat:true,studentPage:null},'')
+    setChat(true)
   }
   const themeSection=!chatting && s.exam && !s.locked ? (id ? s.exam.cards.find(row=>row.id===id)?.section : returnSection ?? listSection) || 1 : null
   useLayoutEffect(()=>{
@@ -846,7 +861,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     motion.addEventListener('change',cancel)
     return ()=>{motion.removeEventListener('change',cancel);cancel()}
   },[listVisible])
-  if(chatting)return <Reader session={chat} requireLicense={false}/>
+  if(chatting)return <OperatorChat session={session} bank={s.exam.exam} lang={lang}/>
   if(s.locked)return <main className="review-message" lang={lang} dir={isRTL(lang) ? 'rtl' : 'ltr'}>
     <p role="status">{t.locked}</p>
   </main>
@@ -953,23 +968,30 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
         {status}
         <div className="review-count">
           {available.flatMap(code=>[copy[code].question,copy[code].done].map(label=>
-            <span className="count-width" aria-hidden="true" key={code+label}>{label} {cards.length} / {cards.length}</span>))}
+            <span className="count-width" aria-hidden="true" key={code+label}><span className="count-label">{label} </span>{cards.length} / {cards.length}</span>))}
           <AnimatePresence initial={false}>
             <motion.span key={JSON.stringify([lang,s.exam.exam,s.card ? 'card' : done])} lang={lang} dir="auto"
               initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
               transition={{duration:reduced ? 0 : .26}}>
-              {s.card ? t.question : t.done} <bdi dir="ltr">{s.card ? index+1 : done} / {cards.length}</bdi>
+              <span className="count-label">{s.card ? t.question : t.done} </span><bdi dir="ltr">{s.card ? index+1 : done} / {cards.length}</bdi>
             </motion.span>
           </AnimatePresence>
         </div>
-        <Globe className="review-language" selected={selected} available={available} onChange={switchLanguage}/>
+        <div className="review-tools">
+          {s.canChat && !s.card && !selectedFollow && <button type="button" className="review-chat"
+            aria-label={{ru:'Чат',en:'Chat',fr:'Discussion',ar:'المحادثة',fa:'گفتگو'}[lang]}
+            disabled={s.busy || subjectOpen} onClick={enterChat}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 11.4c0 4.7-4 8.3-9 8.3-1.3 0-2.6-.2-3.7-.7L3 21l1.5-5A7.8 7.8 0 0 1 3 11.4c0-4.6 4-8.3 9-8.3s9 3.7 9 8.3Z"/>
+            </svg>
+          </button>}
+          <Globe className="review-language" selected={selected} available={available} onChange={switchLanguage}/>
+        </div>
       </div>
       <div className="review-progress" role="progressbar" aria-label={t.done} aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={done}><span style={{transform:`scaleX(${done / (cards.length || 1)})`}}/></div>
     </div>{s.card && <button className="review-back" aria-label={t.list} disabled={navigationDisabled} onClick={returnToList}/>}</header>
     <main ref={page} className="review-page" inert={subjectOpen}>
-      {s.canChat && !s.card && !selectedFollow && <button type="button" className="reader-mode" disabled={s.busy} onClick={enterChat}>
-        {{ru:'Чат',en:'Chat',fr:'Discussion',ar:'المحادثة',fa:'گفتگو'}[lang]}
-      </button>}
       {selectedFollow && !s.card && <FollowupCard key={selectedFollow.round+':'+selectedFollow.id} row={selectedFollow} lang={lang}
         section={sections[selectedFollow.section-1]} verdictLabel={t[selectedFollow.originalReview.verdict]} number={cards.findIndex(c=>c.id===selectedFollow.id)+1} onBack={leaveFollow} onSave={session.saveFollowup}/>}
       <AnimatePresence initial={false}>{!s.card && !selectedFollow && <QuestionList key="list" scroll={listScroll} restored={!!returnBounds.current}>

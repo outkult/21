@@ -197,6 +197,10 @@ export function reviewSession(key, post = fetch, now = Date.now, cache = null, s
   }
   return {
     snapshot:()=>state, subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)},refresh,
+    async chatSecret(){
+      if(!state.canChat || state.locked || !key)throw Error('locked')
+      return new TextEncoder().encode('expert-chat:'+key)
+    },
     async chat(bank,lang){
       if(!state.canChat || state.locked)throw Error('locked')
       const {data}=await request('state',{chat:bank,lang})

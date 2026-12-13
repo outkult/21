@@ -4,7 +4,8 @@ import {practiceTicket} from '../../shared/reader'
 import IllustratedAnswer from '../expert/IllustratedAnswer'
 import Artwork from './Artwork'
 import Diagram from './Diagram'
-import {draw,check,remaining,clock,duration,rate} from './practice'
+import {draw,check,remaining,clock,duration,rate,restoreTicket,ticketBookmark} from './practice'
+import {savedPage,rememberPage} from './page'
 import envelope from './art/envelope.webp'
 import first from './art/1.webp?no-inline'
 import second from './art/2.webp?no-inline'
@@ -42,9 +43,12 @@ function Review({question,lang,bank,active}){
 export default function Exam({state,active,sample}){
   const {lang}=state
   const t=copy[lang]
-  const [ticket,setTicket]=useState(null)
+  const [ticket,setTicket]=useState(()=>sample?null:restoreTicket(savedPage(state).ticket,practiceTicket))
+  useLayoutEffect(()=>{
+    if(!sample)rememberPage(state,{ticket:ticketBookmark(ticket)})
+  },[ticket,sample,state.bank,state.lang])
   const [seconds,setSeconds]=useState(duration)
-  const page=useRef(null), count=useRef(0)
+  const page=useRef(null), count=useRef(ticket?.number??0)
   const screen=useScreen(page,active,ticket)
   const review=ticket?.queue[0]
   const studying=ticket && !ticket.review
