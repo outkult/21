@@ -172,28 +172,30 @@ export default function Schedule({state,active,calendar,study}){
   return <section className="pages schedule" aria-label={state.t[4]} {...screen}>
     {(visited||active)&&(calendar?<Calendar state={state} calendar={calendar} study={study} page={page}/>
       :<article className="reader-card agenda">
-        <div data-language-bar="" className="schedule-bar">
-          <h1 data-language-part="">
+        <div className="schedule-bar">
+          <h1>
             <BankChooser banks={state.banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
           </h1>
-          <div data-language-part="" className="schedule-tools">
+          <div className="schedule-tools">
             <Settings state={state} study={study}/>
             {state.canChangeLanguage && <Globe size={25} className="schedule-language" selected={state.lang}
               available={state.availableLanguages} disabled={state.busy} onChange={changeLanguage}/>}
           </div>
         </div>
-        {state.dates?.map((date,i)=><section className="exam-date" key={date}>
-          <h2>{state.t[i+6]}</h2><bdi dir="ltr">{date}</bdi>
-        </section>)}
-        {[...new Set(state.banks?.map(bank=>bank.program))].map(program=>
-          <section key={program} className="course-list">
-            <h2>{programTitle(program,state.lang)}</h2>
-            {state.banks.filter(bank=>bank.program===program).map(bank=>
-              <button type="button" key={bank.id} disabled={state.busy} onClick={()=>study(bank.id)}>
-                <span><bdi>{bank.title}</bdi><small>{state.t[2]} {bank.year} · {state.t[3]} {bank.semester}</small></span>
-                <Chevron/>
-              </button>)}
+        <div className="schedule-content">
+          {state.dates?.map((date,i)=><section className="exam-date" key={date}>
+            <h2>{state.t[i+6]}</h2><bdi dir="ltr">{date}</bdi>
           </section>)}
+          {[...new Set(state.banks?.map(bank=>bank.program))].map(program=>
+            <section key={program} className="course-list">
+              <h2>{programTitle(program,state.lang)}</h2>
+              {state.banks.filter(bank=>bank.program===program).map(bank=>
+                <button type="button" key={bank.id} disabled={state.busy} onClick={()=>study(bank.id)}>
+                  <span><bdi>{bank.title}</bdi><small>{state.t[2]} {bank.year} · {state.t[3]} {bank.semester}</small></span>
+                  <Chevron/>
+                </button>)}
+            </section>)}
+        </div>
       </article>)}
   </section>
 }

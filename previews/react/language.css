@@ -1,0 +1,25 @@
+/* Capture reading surfaces only. The globe stays interactive during a swap. */
+:root[data-language-swap]{view-transition-name:none}
+:root[data-language-swap] :is(.review-page,.schedule-content){view-transition-name:reader-content}
+:root[data-language-swap] :is(.review-heading,.schedule-bar)>h1{view-transition-name:reader-heading}
+:root[data-language-swap] .review-count{view-transition-name:reader-count}
+:root[data-language-swap] :is(.subject-exam-label,.review-deck){transition:none}
+:root[data-language-swap]::view-transition{pointer-events:none}
+:root[data-language-swap]::view-transition-group(*),
+:root[data-language-swap]::view-transition-old(*),
+:root[data-language-swap]::view-transition-new(*) {
+  pointer-events:none;
+  animation-duration:560ms;
+  animation-timing-function:cubic-bezier(.42,0,.24,1);
+}
+/* Let the old letterforms recede before the new ones become legible. */
+:root[data-language-swap]::view-transition-old(*){animation-name:language-out}
+:root[data-language-swap]::view-transition-new(*){animation-name:language-in}
+@keyframes language-out{
+  from{opacity:1}
+  54%,to{opacity:0}
+}
+@keyframes language-in{
+  from,24%{opacity:0}
+  to{opacity:1}
+}

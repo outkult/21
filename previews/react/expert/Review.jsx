@@ -49,32 +49,6 @@ const CardText=React.memo(function CardText({card,lang,label}){
   </CardGlossary>
 },(a,b)=>a.lang===b.lang && a.label===b.label && a.card.id===b.card.id &&
   a.card.q===b.card.q && a.card.a===b.card.a && a.card.terms===b.card.terms)
-function TranslationLayer({card,lang,label,reduced}){
-  const present=useIsPresent()
-  const layer=useRef(null)
-  useLayoutEffect(()=>{
-    if(!present || reduced)return
-    const node=layer.current
-    const heading=node.querySelector('h1')
-    const previous=[...node.parentElement.children].filter(other=>other!==node)
-    if(!previous.length)return
-    const from=previous.at(-1).querySelector('h1').offsetHeight
-    const to=heading.offsetHeight
-    if(from===to)return
-    for(const copy of [node,...previous]){
-      const band=copy.querySelector('h1')
-      band.getAnimations().filter(animation=>animation.id==='question-height').forEach(animation=>animation.cancel())
-      band.animate([{height:from+'px'},{height:to+'px'}],
-        {id:'question-height',duration:540,easing:'cubic-bezier(.22,.61,.36,1)'})
-    }
-  },[lang,present,reduced])
-  return <motion.div ref={layer} dir={isRTL(lang) ? 'rtl' : 'ltr'} inert={!present} aria-hidden={!present || undefined}
-    style={present ? undefined : {position:'absolute',inset:'0 0 auto'}}
-    initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
-    transition={{duration:reduced ? 0 : .42,delay:reduced ? 0 : .08,ease:'easeInOut'}}>
-    <CardText card={card} lang={lang} label={label}/>
-  </motion.div>
-}
 const touchSpring={type:'spring',stiffness:320,damping:36,mass:1,restDelta:.5}
 const lightSlide={duration:.64,ease:[.22,.61,.3,1]}
 const deckSpring={type:'spring',stiffness:68,damping:17,mass:1.16,restDelta:.15}
@@ -147,14 +121,14 @@ function CardSticker({card,lang}){
     motionRef.current?.cancel()
     const to=node.offsetWidth
     previousWidth.current=to
-    if(from && from!==to && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if(from && from!==to && !document.documentElement.hasAttribute('data-language-swap') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
       motionRef.current=node.animate([{width:from+'px'},{width:to+'px'}],{duration:420,easing:'cubic-bezier(.22,.61,.36,1)'})
   },[label])
   if(!verdict) return null
   return <div className="stamp-anchor"><span ref={tag} className="verdict-sticker" data-seal={sealPreview || undefined}
     style={stickerPlacement(card.id,verdict,isRTL(lang))} data-verdict={verdict}>
     {sealPreview && <span className="seal-icon" aria-hidden="true"><VerdictIcon verdict={verdict}/></span>}
-    <span key={lang} className="sticker-label">{label}</span>
+    <span className="sticker-label">{label}</span>
   </span></div>
 }
 function ReviewCard({item,section,front,onHeight,onPark,lang,label,reduced,drag}){
@@ -326,9 +300,7 @@ function ReviewCard({item,section,front,onHeight,onPark,lang,label,reduced,drag}
     inert={!active} aria-hidden={!active || undefined} style={reduced ? undefined : {zIndex:-item.index,x,'--preview-opacity':drag.previewing && item.index===front+1 ? drag.previewOpacity : undefined}}>
     <div className="card-clip"><CardSticker card={item.card} lang={lang}/>
     <div className="review-card-content" ref={element} data-previewing={drag.previewing && item.index===front+1 || undefined}>
-      <div className="card-translation">{reduced ? <CardText card={item.card} lang={lang} label={label}/> : <AnimatePresence initial={false}>
-        <TranslationLayer key={lang} card={item.card} lang={lang} label={label} reduced={reduced}/>
-      </AnimatePresence>}</div>
+      <div className="card-translation"><CardText card={item.card} lang={lang} label={label}/></div>
     </div></div>
   </Face>
 }
@@ -537,7 +509,7 @@ function CenteredLabel({className,children}){
   },[children])
   return <span ref={ref} className={'centered-label '+className}><i aria-hidden="true"/>{children}</span>
 }
-function SubjectExamLabel({title,reduced}){
+function SubjectExamLabel({exam,title,reduced}){
   const measure=useRef(null)
   const [width,setWidth]=useState()
   useLayoutEffect(()=>{
@@ -551,7 +523,7 @@ function SubjectExamLabel({title,reduced}){
   return <span className="subject-exam-label" style={{inlineSize:width}}>
     <span ref={measure} className="subject-exam-measure" aria-hidden="true">{title}</span>
     <AnimatePresence initial={false}>
-      <motion.span key={title} dir="auto" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
+      <motion.span key={exam} dir="auto" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
         transition={{duration:reduced ? 0 : .36,ease:'easeInOut'}}><CenteredLabel>{title}</CenteredLabel></motion.span>
     </AnimatePresence>
   </span>
@@ -602,18 +574,18 @@ function ExamHeading({title,sections,section,onSection,exam,lang,onSubject,subje
   },[section,sections,title,onSection])
   const titles=[title,...sections]
   const heading=titles[section || announced]
-  const examLabel=<SubjectExamLabel title={title} reduced={reducedMotion}/>
+  const examLabel=<SubjectExamLabel exam={exam} title={title} reduced={reducedMotion}/>
   return <h1 aria-label={heading}>
-    <span data-language-part="" className="review-back-slot" aria-hidden="true"><span className="review-back-icon">
+    <span className="review-back-slot" aria-hidden="true"><span className="review-back-icon">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m14 5-7 7 7 7"/></svg>
     </span></span>
-    {section ? <span ref={slot} data-language-part="" className="review-title-slot" aria-hidden="true">
+    {section ? <span ref={slot} className="review-title-slot" aria-hidden="true">
       <span className="review-card-title"><AnimatePresence initial={false}>
-        <motion.bdi key={titles[section]} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
+        <motion.bdi key={section} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
           transition={{duration:reducedMotion ? 0 : .32,ease:'easeInOut'}}><CenteredLabel className="review-title-label">{titles[section]}</CenteredLabel></motion.bdi>
       </AnimatePresence></span>
     </span> : <Subjects catalog={catalog} exam={exam} lang={lang} onSelect={onSubject} open={subjectOpen} setOpen={setSubjectOpen} label={heading}>
-      <span ref={slot} data-language-part="" className="review-title-slot subject-title-slot" aria-hidden="true">
+      <span ref={slot} className="review-title-slot subject-title-slot" aria-hidden="true">
         <span ref={track} className="review-title-track">
           {titles.map((text,i)=><bdi className="subject-title-row" dir={isRTL(lang) ? 'rtl' : 'ltr'} key={i}>{i===0 ? examLabel : <CenteredLabel className="review-title-label">{text}</CenteredLabel>}<SubjectChevron/></bdi>)}
         </span>
@@ -945,21 +917,21 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   }
   return <div className="expert" dir={isRTL(lang)?'rtl':'ltr'} data-reading={s.card ? true : undefined}>
     <header className="review-bar"><div className="review-bar-inner">
-      <div data-language-bar="" className="review-heading">
+      <div className="review-heading">
         <ExamHeading exam={s.exam.exam} lang={lang} onSubject={onSubject} onSection={setListSection} catalog={catalog} subjectOpen={subjectOpen} setSubjectOpen={setSubjectOpen} title={title[lang]} sections={sections} section={s.card ? cards[index]?.section : null}/>
         {status}
-        <div data-language-part="" className="review-count">
+        <div className="review-count">
           {available.flatMap(code=>[copy[code].question,copy[code].done].map(label=>
             <span className="count-width" aria-hidden="true" key={code+label}><span className="count-label">{label} </span>{cards.length} / {cards.length}</span>))}
           <AnimatePresence initial={false}>
-            <motion.span key={JSON.stringify([lang,s.exam.exam,s.card ? 'card' : done])} lang={lang} dir="auto"
+            <motion.span key={JSON.stringify([s.exam.exam,s.card ? 'card' : done])} lang={lang} dir="auto"
               initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
               transition={{duration:reduced ? 0 : .26}}>
               <span className="count-label">{s.card ? t.question : t.done} </span><bdi dir="ltr">{s.card ? index+1 : done} / {cards.length}</bdi>
             </motion.span>
           </AnimatePresence>
         </div>
-        <div data-language-part="" className="review-tools">
+        <div className="review-tools">
           {s.canChat && !s.card && !selectedFollow && <button type="button" className="review-chat"
             aria-label={{ru:'Чат',en:'Chat',fr:'Discussion',ar:'المحادثة',fa:'گفتگو'}[lang]}
             disabled={s.busy || subjectOpen} onClick={enterChat}>

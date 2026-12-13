@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-13 · Expert and Chat share a slower language dissolve. The globe stays interactive during each change.
+
 - Codex · 2026-12-13 · Both modes switch languages locally and mirror their toolbars. Visible text updates fade in. Interrupted state requests retry automatically.
 
 - Codex · 2026-12-13 · Schedule settings can reset the current conversation on this device after confirmation.
