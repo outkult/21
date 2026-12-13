@@ -352,3 +352,46 @@ test('W reload resolves a sent turn from the device without borrowing a student 
   t.mock.timers.tick(8000)
   await pending
 })
+
+test('reset starts a fresh scoped conversation without changing other banks, languages or exam data',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:100000})
+  globalThis.window=new EventTarget()
+  globalThis.document=Object.assign(new EventTarget(),{documentElement:{}})
+  globalThis.location={hash:'',search:''}
+  const turns=new Map()
+  let failed=true
+  t.mock.module('./offline.js',{exports:{offlineStore:async()=>({
+    chatHistory:async scope=>turns.get(scope)??[],
+    appendChat:async(scope,turn)=>{
+      if(failed)throw Error('storage unavailable')
+      turns.set(scope,[...turns.get(scope)??[],turn])
+    }
+  })}})
+  const adapter={returnToExpert(){},restoreDevice:async()=>true,initialBank:'first',chatSecret:async()=>1,
+    translations:{en:[],fr:[]},async api(path,{bank,lang='en'}){
+      return {bank,lang,year:2,semester:3,validUntil:500,history:[['prior','answer']],
+        banks:[{id:'first'},{id:'second'}],entries:[{id:'one',q:'First question',a:'Current',terms:['First question']}]}
+    }}
+  const reader=await import('./reader.js?reset')
+  t.after(()=>reader.leaveChat(adapter))
+  await reader.start(false,adapter)
+  assert.equal(await reader.resetChat(),false)
+  assert.equal(reader.snapshot().history.length,1)
+  failed=false
+  assert.equal(await reader.resetChat(),true)
+  assert.deepEqual(reader.snapshot().history,[])
+  assert.equal(reader.practiceTicket()[0].id,'one')
+  await reader.changeLanguage('fr')
+  assert.equal(reader.snapshot().history.length,1)
+  await reader.changeLanguage('en')
+  assert.deepEqual(reader.snapshot().history,[])
+  await reader.chooseBank('second')
+  assert.equal(reader.snapshot().history.length,1)
+  await reader.chooseBank('first')
+  const asked=reader.ask('First question')
+  t.mock.timers.tick(8000)
+  await asked
+  reader.leaveChat(adapter)
+  await reader.start(false,adapter)
+  assert.deepEqual(reader.snapshot().history.map(row=>row.a),['Current'])
+})

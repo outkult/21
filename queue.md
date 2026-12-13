@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-13 · Schedule settings can reset the current conversation on this device after confirmation.
+
 - Codex · 2026-12-13 · Center the empty Study composer and dock it after the first message. Keep the folding book and interactive cards.
 
 - Codex · 2026-12-13 · Chat starts above the composer and follows new replies until the reader scrolls up.

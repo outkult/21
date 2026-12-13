@@ -78,5 +78,25 @@
 .schedule-bar .subject-picker>span{display:flex;align-items:center;gap:7px}
 .schedule-bar bdi{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .schedule-bar .subject-picker svg{width:18px;height:18px;flex:none}
-.schedule-language{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;color:inherit;background:transparent;border-radius:50%}
-.schedule-language:focus-visible{outline:2px solid var(--pencil)}
+.schedule-tools{display:flex;flex:none}
+.schedule-settings,.schedule-language{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;color:inherit;background:transparent;border-radius:50%}
+.schedule-tools>button:focus-visible{outline:2px solid var(--pencil)}
+.chat-settings{
+  position:fixed;inset:0;margin:auto;padding:0;width:min(380px,calc(100% - 32px));
+  border:1px solid var(--line);border-radius:var(--card-radius);corner-shape:var(--corner-shape);
+  background:var(--surface);color:var(--ink);box-shadow:var(--card-shadow);font:400 17px/1.4 system-ui
+}
+.chat-settings::backdrop{background:rgb(0 0 0 / .44)}
+.chat-settings>div{padding:18px 22px 22px}
+.chat-settings .settings-title,.chat-settings footer,.chat-settings .settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chat-settings .settings-title{margin-bottom:14px}
+.chat-settings .settings-title h2{margin:0;font:700 24px/1.15 var(--book)}
+.chat-settings button{min-height:44px}
+.chat-settings .settings-title button{display:grid;place-items:center;flex:none;width:44px;border-radius:50%;margin-inline-end:-10px}
+.chat-settings .settings-row{border-top:1px solid var(--line);padding-top:12px;width:100%;text-align:start}
+.chat-settings .settings-row:dir(rtl) svg{transform:scaleX(-1)}
+.chat-settings footer{margin-top:22px}
+.chat-settings footer button{flex:1;background:var(--wash);border-radius:var(--corner-control);corner-shape:var(--corner-shape);padding:8px}
+.chat-settings footer .reset-chat{background:light-dark(#b42520,#9f251f);color:#fff}
+.chat-settings button:disabled{opacity:.45}
+.chat-settings button:active{opacity:.65}

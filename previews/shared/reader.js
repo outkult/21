@@ -186,7 +186,9 @@ async function displayWithHistory(bundle) {
     if (bundle.year && journal?.chatHistory) {
       const local = await journal.chatHistory(chatScope(bundle)).catch(()=>[])
       if(owner!==session)return
-      history.push(...resolveTurns(bundle,local,cards))
+      const reset=local.findLastIndex(turn=>turn.reset===true)
+      if(reset>=0)history=[]
+      history.push(...resolveTurns(bundle,local.slice(reset+1),cards))
     }
   }
   // The operator view can open a specific card or start with a sample.
@@ -235,6 +237,25 @@ export function leaveChat(adapter) {
   checking=null
   pause('loading')
   update({busy:false})
+}
+
+export async function resetChat(){
+  if(!current() || state.busy || !state.history.length)return false
+  let cleared=false
+  const owner=session
+  const scope=chatScope(bundleInUse)
+  await perform(async()=>{
+    await checking
+    if(session!==owner || !current() || chatScope(bundleInUse)!==scope)return
+    // A reset is an encrypted boundary in this conversation's existing journal.
+    // Keep older turns under the same retention policy and never touch other banks.
+    if(journal?.appendChat)await journal.appendChat(scope,{reset:true})
+    if(session!==owner || !current() || chatScope(bundleInUse)!==scope)return
+    bundleInUse={...bundleInUse,history:[]}
+    update({history:[],query:'',choices:[]})
+    cleared=true
+  })
+  return cleared
 }
 
 export function changeLanguage(lang) {

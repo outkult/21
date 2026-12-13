@@ -1,7 +1,7 @@
 import {trackScroll} from '../../shared/resume.js'
 import Globe from '../Globe'
 import {languageNames} from '../expert/languages'
-import {changeLanguage} from '../../shared/reader'
+import {changeLanguage,resetChat} from '../../shared/reader'
 import useScreen from './useScreen'
 import {savedPage,rememberPage} from './page'
 import React,{useLayoutEffect,useRef,useState} from 'react'
@@ -10,6 +10,57 @@ import Subjects,{programTitle,SubjectChevron} from '../expert/Subjects'
 import {lessonCopy} from './lessons'
 import cells from './art/cells.webp'
 import './schedule.css'
+
+const settingsCopy={
+  en:['Settings','Reset chat history','Reset this chat?','Only this subject and language on this device.','Reset','Cancel','Could not reset chat. Try again.'],
+  ru:['Настройки','Сбросить историю чата','Сбросить этот чат?','Только для этого предмета и языка на этом устройстве.','Сбросить','Отмена','Не удалось сбросить чат. Попробуйте снова.'],
+  fr:['Réglages','Réinitialiser la discussion','Réinitialiser cette discussion ?','Uniquement pour cette matière et cette langue sur cet appareil.','Réinitialiser','Annuler','Échec de la réinitialisation. Réessayez.'],
+  ar:['الإعدادات','إعادة ضبط سجل المحادثة','إعادة ضبط هذه المحادثة؟','لهذه المادة واللغة فقط على هذا الجهاز.','إعادة الضبط','إلغاء','تعذرت إعادة الضبط. حاول مجددا.'],
+  fa:['تنظیمات','بازنشانی تاریخچه گفتگو','این گفتگو بازنشانی شود؟','فقط برای این درس و زبان در این دستگاه.','بازنشانی','انصراف','بازنشانی انجام نشد. دوباره تلاش کنید.'],
+}
+
+function Settings({state,study}){
+  const dialog=useRef(null)
+  const [confirm,setConfirm]=useState(false)
+  const [failed,setFailed]=useState(false)
+  const [title,action,question,scope,reset,cancel,error]=settingsCopy[state.lang]
+  async function clear(){
+    if(await resetChat()){
+      dialog.current?.close()
+      study(state.bank)
+    }else setFailed(true)
+  }
+  return <>
+    <button className="schedule-settings" type="button" aria-label={title} aria-haspopup="dialog"
+      onClick={()=>{setConfirm(false);setFailed(false);dialog.current.showModal()}}>
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+        <path d="M10 2h4l.6 2.7 1.8 1 2.7-.8 2 3.5-2 2v3.2l2 2-2 3.5-2.7-.8-1.8 1L14 22h-4l-.6-2.7-1.8-1-2.7.8-2-3.5 2-2v-3.2l-2-2 2-3.5 2.7.8 1.8-1Z"/>
+        <circle cx="12" cy="12" r="3.5"/>
+      </svg>
+    </button>
+    <dialog ref={dialog} className="chat-settings" aria-labelledby="settings-heading"
+      onClick={event=>{if(event.target===event.currentTarget)dialog.current.close()}}>
+      <div>
+        <div className="settings-title">
+          <h2 id="settings-heading">{confirm?question:title}</h2>
+          {!confirm&&<button type="button" aria-label={cancel} onClick={()=>dialog.current.close()}>
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 4l12 12M4 16 16 4"/></svg>
+          </button>}
+        </div>
+        {confirm ? <>
+          <p>{scope}</p>
+          {failed&&<p role="alert">{error}</p>}
+          <footer>
+            <button type="button" autoFocus onClick={()=>dialog.current.close()}>{cancel}</button>
+            <button type="button" className="reset-chat" disabled={state.busy} onClick={clear}>{reset}</button>
+          </footer>
+        </> : <button type="button" className="settings-row" disabled={state.busy||!state.history.length}
+          onClick={()=>setConfirm(true)}>{action}<Chevron/></button>}
+      </div>
+    </dialog>
+  </>
+}
 
 const bankLabel={fa:'بانک سوالات',en:'Exam bank',ru:'Экзамен',fr:'Banque d’examen',ar:'بنك الامتحان'}
 
@@ -122,13 +173,16 @@ export default function Schedule({state,active,calendar,study}){
   return <section className="pages schedule" aria-label={state.t[4]} {...screen}>
     {(visited||active)&&(calendar?<Calendar state={state} calendar={calendar} study={study} page={page}/>
       :<article className="reader-card agenda">
-        {state.banks?.length ? <div className="schedule-bar">
+        <div className="schedule-bar">
           <h1>
             <BankChooser banks={state.banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
           </h1>
-          {state.canChangeLanguage && <Globe size={25} className="schedule-language" selected={state.lang}
-            available={Object.keys(languageNames).filter(code=>state.availableLanguages.includes(code))} disabled={state.busy} onChange={changeLanguage}/>}
-        </div> : null}
+          <div className="schedule-tools">
+            <Settings state={state} study={study}/>
+            {state.canChangeLanguage && <Globe size={25} className="schedule-language" selected={state.lang}
+              available={Object.keys(languageNames).filter(code=>state.availableLanguages.includes(code))} disabled={state.busy} onChange={changeLanguage}/>}
+          </div>
+        </div>
         {state.dates?.map((date,i)=><section className="exam-date" key={date}>
           <h2>{state.t[i+6]}</h2><bdi dir="ltr">{date}</bdi>
         </section>)}
