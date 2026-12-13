@@ -46,19 +46,24 @@ test('student lease permits offline answers until four hours and rechecks on rec
   assert.equal(calls,2)
   reader.search('ques')
   assert.deepEqual(reader.snapshot().choices,['One question'])
-  const matched=reader.ask('One question')
+  const random=t.mock.method(Math,'random',()=>0.5)
+  let prepared
+  const matched=reader.ask('One question',undefined,result=>{prepared=result.answer})
+  assert.equal(prepared,'One answer')
   const pending=reader.snapshot().history[0]
   assert.equal(pending.pending,true)
   assert.equal(reader.snapshot().query,'')
-  t.mock.timers.tick(2500)
+  t.mock.timers.tick(1774)
+  await Promise.resolve()
   assert.equal(reader.snapshot().history[0].pending,true)
-  t.mock.timers.tick(500)
+  t.mock.timers.tick(1)
+  random.mock.restore()
   await matched
   assert.equal(reader.snapshot().history[0].a,'One answer')
   assert.equal(reader.snapshot().history[0].id,pending.id)
   const missed=reader.ask('unrelated')
   assert.equal(reader.snapshot().history[1].pending,true)
-  t.mock.timers.tick(3000)
+  t.mock.timers.tick(8000)
   await missed
   assert.equal(reader.snapshot().history[1].a,"i couldn't find that one in the course.")
   assert.equal(reader.snapshot().history[1].title,null)
@@ -67,7 +72,7 @@ test('student lease permits offline answers until four hours and rechecks on rec
   const secondMiss=reader.ask('something else')
   reader.search('next draft')
   assert.equal(reader.snapshot().query,'next draft')
-  t.mock.timers.tick(3000)
+  t.mock.timers.tick(8000)
   await secondMiss
   assert.equal(reader.snapshot().query,'next draft')
   assert.notEqual(reader.snapshot().history[2].a,reader.snapshot().history[1].a)
@@ -149,7 +154,7 @@ test('renewal reconciles visible and saved answers while a question is pending',
   assert.deepEqual(current[1].choices,['Third'])
   assert.equal(current.length,3)
   assert.equal(current[2],pending)
-  t.mock.timers.tick(3000)
+  t.mock.timers.tick(8000)
   await waiting
   assert.equal(reader.snapshot().history.at(-1).a,'new pending')
   assert.equal(turns.at(-1).cardId,'3')
@@ -189,7 +194,7 @@ test('illustrated Study turns share the chat lease, resolve on reload and stay o
   assert.deepEqual(new Set(reader.practiceTicket(['illustration/arm'])),new Set(bank))
   async function send(value,target){
     const task=reader.ask(value,target)
-    t.mock.timers.tick(3000)
+    t.mock.timers.tick(8000)
     await task
     return reader.snapshot().history.at(-1)
   }
@@ -287,4 +292,21 @@ test('testing languages are independent of expert access and survive bank switch
   const count=calls.length
   await reader.changeLanguage('ar')
   assert.equal(calls.length,count)
+})
+
+test('reply waits cover the four millisecond ranges and favor the early end',async()=>{
+  const {replyDelay}=await import('./reader.js')
+  for(const [result,interactive,min,max] of [
+    [{choices:['Which?']},false,600,1800],
+    [{answer:'Short'},false,1200,3500],
+    [{answer:'x'.repeat(281)},false,2500,6000],
+    [{answer:':::figure {}'},false,2500,6000],
+    [{answer:'Model'},true,3000,8000],
+  ]){
+    const sample=n=>replyDelay(result,interactive,()=>n)
+    assert.equal(sample(0),min)
+    assert.equal(sample(1-Number.EPSILON),max)
+    assert.equal(sample(.5),min+Math.floor((max-min+1)/4))
+    assert.ok(Number.isInteger(sample(.357)))
+  }
 })

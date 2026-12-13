@@ -1,5 +1,5 @@
 import React,{useLayoutEffect,useRef,useState} from 'react'
-import modelUrl from './arm.bin?url&no-inline'
+import {modelAssets} from '../student/modelAssets'
 
 export default function Arm({position,muscles,rotate,labels,active,retry}){
   const canvas=useRef(null), draw=useRef(null), start=useRef(null)
@@ -24,13 +24,7 @@ export default function Arm({position,muscles,rotate,labels,active,retry}){
     const controller=new AbortController()
     async function load(){
       try {
-        const [{renderer},bytes]=await Promise.all([
-          import('./render.js'),
-          fetch(modelUrl,{signal:controller.signal}).then(response=>{
-            if(!response.ok)throw Error(response.statusText)
-            return response.arrayBuffer()
-          })
-        ])
+        const [{renderer},bytes]=await modelAssets('arm')
         if(controller.signal.aborted)return
         view=renderer(node,bytes)
         display()

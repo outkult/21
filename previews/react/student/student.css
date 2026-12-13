@@ -141,12 +141,19 @@
 .history-edge{height:1px}
 .student .turn {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .student .turn+.turn{margin-top:28px}
+.student .turns,.student .turns *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .student .asked{
-  align-self:start;justify-self:end;max-width:86%;min-height:44px;
-  margin:0 5px;background:var(--wash);border-radius:var(--corner-panel);corner-shape:var(--corner-shape);
-  padding:11px 20px;line-height:22px;white-space:pre-wrap;text-align:start;
+  justify-self:end;max-width:86%;margin-inline:var(--pad);
+  line-height:22px;white-space:pre-wrap;text-align:start
 }
-.student .chat-response>p{padding-inline:var(--pad)}
+.student .chat-response>p,.student .reply-text{padding-inline:var(--pad)}
+.student .reply-text{font-family:var(--book);min-width:0}
+.student .reply-text h2{font:700 clamp(22px,6.65vw,26px)/1.1 var(--book);text-wrap:pretty;margin:0 0 18px}
+.student .chat-thinking{min-height:22px}
+.student .reply-text .diagram,.student .reply-text .joint-figure:not(.diagram .joint-figure){
+  background:var(--surface);padding:12px;border-radius:var(--card-radius);
+  corner-shape:var(--corner-shape);box-shadow:var(--card-shadow)
+}
 .reader-card{
   min-width:0;overflow-wrap:anywhere;
   background:var(--surface);border-radius:var(--card-radius);corner-shape:var(--corner-shape);

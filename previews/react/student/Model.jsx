@@ -1,18 +1,12 @@
 import React,{useLayoutEffect,useRef,useState} from 'react'
-import modelUrl from '../paper/arm.bin?url&no-inline'
+import {modelAssets} from './modelAssets'
 import {modelLabels,modelScales} from './models.js'
 import {iris} from './iris.js'
 import './forearm.css'
 
 async function loadView(node,lesson,signal){
   if(lesson==='pupil')return iris(node)
-  const [{modelRenderer},bytes]=await Promise.all([
-    import('./elbow.js'),
-    lesson==='elbow'&&fetch(modelUrl,{signal}).then(response=>{
-      if(!response.ok)throw Error(response.statusText)
-      return response.arrayBuffer()
-    })
-  ])
+  const [{modelRenderer},bytes]=await modelAssets(lesson)
   if(!signal.aborted)return modelRenderer(node,lesson,bytes)
 }
 

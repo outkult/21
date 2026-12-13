@@ -8,6 +8,7 @@ import Breathing from './Breathing'
 import Forearm from './Forearm'
 import Artwork from './Artwork'
 import Model from './Model'
+import {prepareReply} from './modelAssets'
 import Diagram from './Diagram'
 import {threeLessons} from './models'
 import {lessonCopy,lessonEntries,lessonOf,isArm,recallMode,anatomySuggestions,relatedLesson} from './lessons'
@@ -50,15 +51,17 @@ function Reply({message,bank,lang,onAsk,mode,reveal,active,armPose}){
 }
 
 const StudyReply=React.memo(function StudyReply({message,lang,onAsk,busy,fresh,...props}){
+  const lesson=lessonOf(message)
+  const card=lesson && lesson!=='diaphragm'
   return <article className="turn" id={'turn-'+message.id} data-fresh={fresh || undefined}>
     <p className="asked" dir="auto">{message.q}</p>
     <div className="chat-response" data-phase={message.pending?'thinking':'reply'}>
-      {message.pending ? <p className="chat-thinking">{thinkingLabel[lang]}
+      {message.pending ? <p className="chat-thinking" role="status" aria-label={thinkingLabel[lang]}>
         <span className="chat-thinking-dots" aria-hidden="true"><i/><i/><i/></span>
       </p>
       : message.choices?.length ? <Matches questions={message.choices} onAsk={onAsk} busy={busy}/>
       : message.title===null ? <p>{message.a}</p>
-      : <div className="reader-card reply-card" data-lesson={lessonOf(message)}>
+      : <div className={card?"reader-card reply-card":"reply-text"} data-lesson={lesson}>
         <Reply message={message} lang={lang} onAsk={onAsk} {...props}/>
       </div>}
     </div>
@@ -138,7 +141,7 @@ export default function Study({state:s,active,expanded,fold}){
     if(!matchMedia('(pointer:coarse)').matches)input.current?.focus({preventScroll:true})
     else input.current?.blur()
     setFocused(false)
-    ask(q,answerId)
+    ask(q,answerId,prepareReply)
   },[s.busy])
   const reveal=useCallback(()=>setRevealed(quiz),[quiz])
   useEffect(()=>{if(!active)setFocused(false)},[active])

@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-13 · Study messages use plain text and animated dots. Model assets load during randomized reply waits.
+
 - Codex · 2026-12-13 · Chat uses complete languages from each bank including Farsi for authorized testers.
 
 - Codex · 2026-12-13 · Chat and Expert share a one-tap language globe.

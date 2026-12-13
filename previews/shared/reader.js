@@ -346,18 +346,33 @@ export function practiceTicket(ids) {
   }
   return ticket
 }
-export function ask(value = state.query, answerId) {
+export function replyDelay(result, interactive, random=Math.random) {
+  const [min,max] = !result.answer ? [600,1800]
+    : interactive ? [3000,8000]
+    : result.answer.length>280 || result.answer.includes(':::figure ') ? [2500,6000]
+    : [1200,3500]
+  // Squaring a uniform sample favors shorter waits while keeping every millisecond reachable.
+  return min + Math.floor(random() ** 2 * (max-min+1))
+}
+
+export function ask(value = state.query, answerId, prepare) {
   const q = value.trim()
   if (!q || state.busy) return
   return perform(async () => {
     if (!current()) return checkDeadline()
     const id=++serial
     update({history:[...state.history.slice(-39),{id,q,pending:true,fresh:true,cardId:answerId}],query:'',choices:[]})
-    await new Promise(resolve=>setTimeout(resolve,3000))
+    function match(){
+      const target = answerId && entries.find(item=>item.id === answerId)
+      return target ? {cardId:target.id,question:target.q,answer:target.a} : matchQuestions(entries,q)
+    }
+    const original=entries
+    let result=match()
+    const delay=replyDelay(result,prepare?.(result))
+    await new Promise(resolve=>setTimeout(resolve,delay))
     if(!current())return checkDeadline()
     if(state.history.at(-1)?.id!==id)return
-    const target = answerId && entries.find(item=>item.id === answerId)
-    const result = target ? {cardId:target.id,question:target.q,answer:target.a} : matchQuestions(entries,q)
+    if(entries!==original)result=match()
     const title=result.answer ? result.question : null
     const choices=result.answer ? [] : result.choices
     const replies=noMatchReplies[state.lang]
