@@ -1,5 +1,5 @@
 import './viewport.js'
-import {apiUrl} from './request.js'
+import {apiUrl,readerRequest} from './request.js'
 const hex = (bytes) =>
   Array.from(new Uint8Array(bytes), (b) =>
     b.toString(16).padStart(2, '0'),
@@ -85,6 +85,19 @@ export const translations = {
   ],
 }
 export async function api(path, payload = {}, signed = false) {
+  const owner=device
+  const {response,data}=await readerRequest(path==='/state',async()=>{
+    if (signed && device!==owner) throw Error('Session changed')
+    return send(path,payload,signed)
+  })
+  if (response.ok && response.headers.get('Content-Type') === 'application/pdf') return response.blob()
+  if (!response.ok) {
+    const failure=await response.json().catch(()=>({}))
+    throw Object.assign(Error(failure.error || 'Request failed'), {denied:response.status===403})
+  }
+  return path==='/state' ? data : response.json()
+}
+async function send(path,payload,signed) {
   const body = JSON.stringify(payload)
   const headers = { 'Content-Type': 'application/json' }
   if (signed) {
@@ -102,14 +115,7 @@ export async function api(path, payload = {}, signed = false) {
       'X-License': device.id,
     })
   }
-  const response = await fetch(apiUrl(path), { method: 'POST', body, headers, redirect:'error', credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(8000) })
-  if (response.ok && response.headers.get('Content-Type') === 'application/pdf') return response.blob()
-  const data = await response.json()
-  if (!response.ok)
-    throw Object.assign(Error(data.error || 'Request failed'), {
-      denied: response.status === 403,
-    })
-  return data
+  return fetch(apiUrl(path), { method: 'POST', body, headers, redirect:'error', credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(8000) })
 }
 export async function restoreDevice(key) {
   const saved = await stored()

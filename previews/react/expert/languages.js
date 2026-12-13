@@ -7,3 +7,8 @@ export function isRTL(language) {
 export function nextLanguage(available,selected) {
   return available[(available.indexOf(selected)+1)%available.length]
 }
+
+export function applyLanguage(language) {
+  document.documentElement.lang=language
+  document.documentElement.dir=isRTL(language) ? 'rtl' : 'ltr'
+}

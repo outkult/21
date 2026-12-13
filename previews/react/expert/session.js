@@ -1,5 +1,5 @@
 import {reviewQueue,projectReviews} from './queue.js'
-import {apiUrl} from '../../../assets/request.js'
+import {apiUrl,readerRequest} from '../../../assets/request.js'
 export function reviewSession(key, post = fetch, now = Date.now, cache = null, subject = null, device = null) {
   const listeners = new Set()
   let state = { exam:null, card:null, busy:false, verified:false, comment:'', dirty:false, conflict:null, error:'', locked:!key }
@@ -67,16 +67,19 @@ export function reviewSession(key, post = fetch, now = Date.now, cache = null, s
   async function request(route, payload = {}) {
     if (!key || now() >= deadline) { lock(); throw Error('locked') }
     if(device)payload={...payload,device:await device()}
-    const response = await post(apiUrl('/expert/' + route), {
-      redirect:'error',
-      signal:AbortSignal.timeout(8000), method:'POST', cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer',
-      headers:{'Content-Type':'application/json',Authorization:'Bearer ' + key},
-      body:JSON.stringify(subject ? {...payload,exam:subject} : payload),
+    const {response,data:body} = await readerRequest(route==='state',()=>{
+      if (!key || now() >= deadline) { lock(); throw Error('locked') }
+      return post(apiUrl('/expert/' + route), {
+        redirect:'error',
+        signal:AbortSignal.timeout(8000), method:'POST', cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer ' + key},
+        body:JSON.stringify(subject ? {...payload,exam:subject} : payload),
+      })
     })
     if (response.status === 403 || now() >= deadline) lock(response.status === 403)
     if (!key) throw Error('locked')
     if (!response.ok && response.status !== 409) throw Error('network')
-    const data = await response.json()
+    const data = route==='state' && response.ok ? body : await response.json()
     if (!key || now() >= deadline) {lock(); throw Error('locked')}
     return {status:response.status,data}
   }
@@ -203,7 +206,7 @@ export function reviewSession(key, post = fetch, now = Date.now, cache = null, s
     },
     async chat(bank,lang){
       if(!state.canChat || state.locked)throw Error('locked')
-      const {data}=await request('state',{chat:bank,lang})
+      const {data}=await request('state',{chat:bank,lang,multilingual:true})
       const fallback=data.availableLanguages?.[0]===data.lang && !data.availableLanguages.includes(lang)
       if(data.bank!==bank || (data.lang!==lang && !fallback) || !Array.isArray(data.entries))throw Error('network')
       return data

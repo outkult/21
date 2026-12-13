@@ -52,7 +52,8 @@ export function Reader({requireLicense,leave,session}) {
       <header>{!enteringLicense && <span className="mark">21</span>}{status}</header>
       <main className="gate-panel">
           {session?.returnToExpert && <button type="button" onClick={session.returnToExpert}>Expert</button>}
-          {s.screen === 'reconnect' ? <SmoothButton onClick={reconnect}>{retryLabel[s.lang]}</SmoothButton> : enteringLicense ? (<>
+          {s.screen === 'renewing' ? <progress aria-label={retryLabel[s.lang]}/> :
+            s.screen === 'reconnect' ? <SmoothButton onClick={reconnect}>{retryLabel[s.lang]}</SmoothButton> : enteringLicense ? (<>
             <FloatInput
               label="license key"
               value={s.key}

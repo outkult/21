@@ -1,3 +1,4 @@
+import {observeText} from './textMotion.js'
 import darkIcon from './globe-dark.svg?no-inline'
 import {modeSlot, usesExpertReader} from './expert/mode.js'
 import {openExpertReview} from './expert/entry'
@@ -7,6 +8,7 @@ const preview = !import.meta.env.VITE_READER_API_ORIGIN && ['8323','8324'].inclu
   && import.meta.glob('./paper/reader.jsx')['./paper/reader.jsx']
 const key = fragment.get('key')
 const expert = usesExpertReader(location.hash) || /^[A-Za-z0-9_-]{43}$/.test(key??'')
+if (!preview) observeText(document.getElementById('app'))
 if (preview) {
   preview()
 } else if (expert) {

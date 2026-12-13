@@ -395,3 +395,52 @@ test('reset starts a fresh scoped conversation without changing other banks, lan
   await reader.start(false,adapter)
   assert.deepEqual(reader.snapshot().history.map(row=>row.a),['Current'])
 })
+
+test('both testing grants switch immediately during renewal and keep each journal scoped',async t=>{
+  globalThis.window=new EventTarget()
+  globalThis.document=Object.assign(new EventTarget(),{documentElement:{}})
+  globalThis.location={hash:'',search:''}
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:true}})
+  let reads=0
+  t.mock.module('./offline.js',{exports:{offlineStore:async()=>({
+    chatHistory:async scope=>{reads++;return [{q:scope,cardId:'a/1',title:'old'}]},
+    appendChat:async()=>{}
+  })}})
+  for(const operator of [true,false]){
+    let calls=0,release
+    const reader=await import('./reader.js?local-'+operator)
+    const adapter={initialBank:'a',restoreDevice:async()=>true,chatSecret:async()=>1,
+      ...(operator ? {returnToExpert(){}} : {}),translations:{en:[],ar:[],fa:[]},
+      async api(path,{multilingual,lang='en'}){
+        assert.ok(multilingual)
+        if(++calls===2)await new Promise(resolve=>{release=resolve})
+        return {lang,canChangeLanguage:!operator,availableLanguages:['en','ar','fa'],
+          bank:'a',year:2,semester:3,validUntil:Date.now()/1000+60,
+          banks:[{id:'a',title:'Title',titles:{en:'Title',ar:'عربي',fa:'فارسی'}}],
+          entries:[{id:'a/1',q:'First',a:'One',locales:{en:['First','One'],ar:['س','ج'],fa:['پرسش','پاسخ']}}]}
+      }}
+    t.after(()=>reader.leaveChat(adapter))
+    await reader.start(false,adapter)
+    const initial=reads
+    const pending=reader.reconnect()
+    for(let i=0;i<10;i++){
+      reader.changeLanguage('ar')
+      assert.equal(reader.snapshot().banks[0].title,'عربي')
+      reader.changeLanguage('fa')
+      assert.equal(reader.snapshot().history[0].q,'fa-2-3-a')
+      assert.equal(reader.practiceTicket()[0].a,'پاسخ')
+    }
+    assert.equal(calls,2)
+    assert.equal(reads,initial)
+    release()
+    await pending
+    assert.equal(reader.snapshot().lang,'fa')
+    assert.equal(reader.snapshot().history[0].a,'پاسخ')
+    await reader.resetChat()
+    await reader.changeLanguage('en')
+    assert.equal(reader.snapshot().history[0].a,'One')
+    await reader.changeLanguage('fa')
+    assert.deepEqual(reader.snapshot().history,[])
+    reader.leaveChat(adapter)
+  }
+})

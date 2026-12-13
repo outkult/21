@@ -68,7 +68,6 @@
   gap:12px;padding-block:14px;border-top:1px solid var(--line);text-align:start;font:400 17px/1.3 'Helvetica Neue',system-ui,sans-serif}
 .agenda .course-list small{display:block;color:var(--muted);font-size:14px;margin-top:3px}
 .schedule-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.schedule-bar:dir(rtl){flex-direction:row-reverse}
 .schedule-bar h1{min-width:0}
 .schedule-bar .subject-heading-control{display:block}
 .schedule-bar .subject-picker{

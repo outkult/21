@@ -1,6 +1,5 @@
 import {trackScroll} from '../../shared/resume.js'
 import Globe from '../Globe'
-import {languageNames} from '../expert/languages'
 import {changeLanguage,resetChat} from '../../shared/reader'
 import useScreen from './useScreen'
 import {savedPage,rememberPage} from './page'
@@ -173,14 +172,14 @@ export default function Schedule({state,active,calendar,study}){
   return <section className="pages schedule" aria-label={state.t[4]} {...screen}>
     {(visited||active)&&(calendar?<Calendar state={state} calendar={calendar} study={study} page={page}/>
       :<article className="reader-card agenda">
-        <div className="schedule-bar">
-          <h1>
+        <div data-language-bar="" className="schedule-bar">
+          <h1 data-language-part="">
             <BankChooser banks={state.banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
           </h1>
-          <div className="schedule-tools">
+          <div data-language-part="" className="schedule-tools">
             <Settings state={state} study={study}/>
             {state.canChangeLanguage && <Globe size={25} className="schedule-language" selected={state.lang}
-              available={Object.keys(languageNames).filter(code=>state.availableLanguages.includes(code))} disabled={state.busy} onChange={changeLanguage}/>}
+              available={state.availableLanguages} disabled={state.busy} onChange={changeLanguage}/>}
           </div>
         </div>
         {state.dates?.map((date,i)=><section className="exam-date" key={date}>

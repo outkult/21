@@ -1,3 +1,4 @@
+import {applyLanguage} from '../react/expert/languages.js'
 import {restorePosition} from './resume.js'
 import {offlineStore} from './offline.js'
 import {matchQuestions} from './matching.js'
@@ -95,6 +96,7 @@ async function bindCache() {
   selectedBank = session.initialBank ?? page?.bank ?? saved ?? session.defaultBank
   linkedCard = session.initialCard
 }
+let threads = new Map()
 let serial = 0, deviceRestoreFailed = false
 let entries = [], until = 0, leaseTimer, checking
 const current = () => state.screen === 'reader' && Date.now() < until
@@ -102,6 +104,7 @@ function pause(screen) {
   const target = cache
   const bank = bundleInUse?.bank
   if (target) cacheWork = cacheWork.then(() => screen==='license' && target.clearBanks ? target.clearBanks() : target.clear(bank)).catch(() => {})
+  threads.clear()
   bundleInUse = null
   clearTimeout(leaseTimer)
   entries = []
@@ -113,16 +116,18 @@ export function reconnect() {
 }
 function renew(cached) {
   if (changingBank) return
+  const owner=session
   if (!checking) checking = load(cached).catch(e => {
+    if(owner!==session)return
     if (e.denied) pause('license')
     else if (!current()) pause('reconnect')
-  }).finally(() => {checking = null})
+  }).finally(() => {if(owner===session)checking = null})
   return checking
 }
 function checkDeadline() {
   if (changingBank || state.screen !== 'reader' || current()) return
   const cached = bundleInUse
-  pause('reconnect')
+  pause('renewing')
   renew(cached)
 }
 window.addEventListener('online', () => {
@@ -135,13 +140,15 @@ async function load(cached = bundleInUse, bank = selectedBank, lang) {
   if(!lang && current() && state.canChangeLanguage)lang=state.lang
   if(!lang && !current() && owner===licensed && globalThis.history?.state?.studentPage?.bank===bank)
     lang=history.state?.studentPage?.lang
-  if(!lang && cached?.canChangeLanguage)lang=cached.lang
-  const response = await owner.api('/state', {offline:true,edition:cached?.edition,bank,lang}, true)
+  if(!lang && cached && (cached.canChangeLanguage || owner.returnToExpert))lang=cached.lang
+  const response = await owner.api('/state', {offline:true,edition:cached?.edition,bank,lang,multilingual:true}, true)
   if(session!==owner)return
   const bundle = cached?.edition && response.edition === cached.edition && !response.entries
     ? {...cached,validUntil:response.validUntil}
     : response
-  await displayWithHistory(bundle)
+  // A background lease check may have started several globe taps ago.
+  const active = current() && state.bank===bundle.bank && state.lang!==bundle.lang
+  await displayWithHistory(active && hasLocale(bundle,state.lang) ? localized(bundle,state.lang) : bundle)
   if (session===owner && bundle.year) await saveBundle(bundleInUse)
 }
 const chatScope = bundle => [bundle.lang,bundle.year,bundle.semester,...(bundle.bank ? [bundle.bank] : [])].join('-')
@@ -166,7 +173,21 @@ function resolveTurns(bundle, turns, cards) {
   })
 }
 
-async function displayWithHistory(bundle) {
+function hasLocale(bundle,lang) {
+  return (bundle.canChangeLanguage || session.returnToExpert) && bundle.availableLanguages?.includes(lang)
+    && bundle.entries?.length && bundle.entries.every(row=>row.locales?.[lang]?.length===2)
+}
+
+function localized(bundle,lang) {
+  return {...bundle,lang,history:[],
+    banks:bundle.banks.map(row=>({...row,title:row.titles?.[lang] || row.title})),
+    entries:bundle.entries.map(row=>{
+      const [q,a]=row.locales[lang]
+      return {...row,q,a}
+    })}
+}
+
+async function displayWithHistory(bundle, switching=false) {
   const owner=session
   const {entries:bank,validUntil,...data} = bundle
   const t = session.translations[data.lang]
@@ -183,9 +204,20 @@ async function displayWithHistory(bundle) {
   } else {
     history = (bundle.history || []).map(([q,a,title=q,choices=[],cardId]) =>
       ({id:++serial,q,a,title,choices,cardId}))
-    if (bundle.year && journal?.chatHistory) {
-      const local = await journal.chatHistory(chatScope(bundle)).catch(()=>[])
+    if (!switching) {
+      // Decrypt the small per-language journals once per bank. A tap never
+      // waits for IndexedDB or for another request to the course service.
+      const codes = hasLocale(bundle,bundle.lang) ? bundle.availableLanguages : [bundle.lang]
+      const rows = await Promise.all(codes.map(async lang=>{
+        const local = bundle.year && journal?.chatHistory
+          ? await journal.chatHistory(chatScope({...bundle,lang})).catch(()=>[]) : []
+        return [lang,local]
+      }))
       if(owner!==session)return
+      threads=new Map(rows)
+    }
+    const local=threads.get(bundle.lang)
+    if (local) {
       const reset=local.findLastIndex(turn=>turn.reset===true)
       if(reset>=0)history=[]
       history.push(...resolveTurns(bundle,local.slice(reset+1),cards))
@@ -210,8 +242,7 @@ async function displayWithHistory(bundle) {
     until = validUntil*1000
     leaseTimer = setTimeout(checkDeadline,until-Date.now()+1)
   }
-  document.documentElement.lang = data.lang
-  document.documentElement.dir = ['ar','fa'].includes(data.lang) ? 'rtl' : 'ltr'
+  applyLanguage(data.lang)
   update({
     ...data,
     availableLanguages: data.availableLanguages ?? languages.map(item=>item.value),
@@ -260,6 +291,12 @@ export async function resetChat(){
 
 export function changeLanguage(lang) {
   if(!current() || !state.canChangeLanguage || !state.availableLanguages?.includes(lang) || lang===state.lang)return
+  if(state.busy)return
+  if(hasLocale(bundleInUse,lang)){
+    threads.set(state.lang,state.history.map(turn=>({...turn,fresh:false})))
+    return displayWithHistory(localized(bundleInUse,lang),true)
+  }
+  // Existing signed leases and older preview servers carry one language.
   return perform(async()=>{
     await checking
     try { await load(null,selectedBank,lang) }
@@ -272,7 +309,7 @@ export function changeLanguage(lang) {
 
 // Do not render a superseded answer or restore a denied grant while online.
 async function openBank(saved,bank) {
-  const valid=()=>saved && (!current() || !state.canChangeLanguage || saved.lang===state.lang) && (saved.bank??null)===(bank??null) && saved.validUntil*1000>Date.now()
+  const valid=()=>saved && (!current() || !state.canChangeLanguage || saved.lang===state.lang || hasLocale(saved,state.lang)) && (saved.bank??null)===(bank??null) && saved.validUntil*1000>Date.now()
   if(navigator.onLine!==false || !valid()){
     try {
       await load(valid()?saved:null,bank)
@@ -281,7 +318,8 @@ async function openBank(saved,bank) {
       if(error.denied || !valid())throw error
     }
   }
-  await displayWithHistory(saved)
+  const lang=current() ? state.lang : globalThis.history?.state?.studentPage?.lang
+  await displayWithHistory(lang && lang!==saved.lang && hasLocale(saved,lang) ? localized(saved,lang) : saved)
   if(saved.bank)await cache?.selectBank?.(saved.bank).catch(()=>{})
 }
 

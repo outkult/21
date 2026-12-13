@@ -1,6 +1,6 @@
 import {restorePosition,rememberPosition,trackScroll} from '../../shared/resume.js'
 import Globe from '../Globe'
-import {isRTL, languageNames} from './languages'
+import {applyLanguage, isRTL, languageNames} from './languages'
 import React,{useCallback,useMemo,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react'
 import {AnimatePresence,motion,animate,useMotionValue,useTransform,useIsPresent} from 'motion/react'
 import {flushSync} from 'react-dom'
@@ -604,16 +604,16 @@ function ExamHeading({title,sections,section,onSection,exam,lang,onSubject,subje
   const heading=titles[section || announced]
   const examLabel=<SubjectExamLabel title={title} reduced={reducedMotion}/>
   return <h1 aria-label={heading}>
-    <span className="review-back-slot" aria-hidden="true"><span className="review-back-icon">
+    <span data-language-part="" className="review-back-slot" aria-hidden="true"><span className="review-back-icon">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m14 5-7 7 7 7"/></svg>
     </span></span>
-    {section ? <span ref={slot} className="review-title-slot" aria-hidden="true">
+    {section ? <span ref={slot} data-language-part="" className="review-title-slot" aria-hidden="true">
       <span className="review-card-title"><AnimatePresence initial={false}>
         <motion.bdi key={titles[section]} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
           transition={{duration:reducedMotion ? 0 : .32,ease:'easeInOut'}}><CenteredLabel className="review-title-label">{titles[section]}</CenteredLabel></motion.bdi>
       </AnimatePresence></span>
     </span> : <Subjects catalog={catalog} exam={exam} lang={lang} onSelect={onSubject} open={subjectOpen} setOpen={setSubjectOpen} label={heading}>
-      <span ref={slot} className="review-title-slot subject-title-slot" aria-hidden="true">
+      <span ref={slot} data-language-part="" className="review-title-slot subject-title-slot" aria-hidden="true">
         <span ref={track} className="review-title-track">
           {titles.map((text,i)=><bdi className="subject-title-row" dir={isRTL(lang) ? 'rtl' : 'ltr'} key={i}>{i===0 ? examLabel : <CenteredLabel className="review-title-label">{text}</CenteredLabel>}<SubjectChevron/></bdi>)}
         </span>
@@ -684,44 +684,6 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     session.catalog().then(rows=>{if(current)setCatalog(rows)}).catch(()=>{})
     return ()=>{current=false}
   },[subjectOpen,session,s.exam?.catalogAvailable])
-  const [pendingLanguage,setPendingLanguage]=useState(null)
-  const headerStart=useRef(null)
-  const headerAnimations=useRef([])
-  const headerRef=useRef(null)
-  const headerParts=useCallback(()=>[...headerRef.current.querySelectorAll('.review-back-slot,.review-title-slot,.review-tools,.review-count')],[])
-  useLayoutEffect(()=>{
-    const before=headerStart.current
-    headerStart.current=null
-    if(!before || !headerRef.current || reduced)return
-    const parts=headerParts()
-    const offsets=parts.map(node=>before.get(node)-node.getBoundingClientRect().left)
-    headerAnimations.current=parts.flatMap((node,i)=>{
-      const x=offsets[i]
-      if(!Number.isFinite(x) || Math.abs(x)<1)return []
-      // Opposite reading directions exchange physical places in a single motion.
-      return [node.animate([{transform:'translateX('+x+'px)'},{transform:'translateX(0px)'}],
-        {duration:440,easing:'cubic-bezier(.22,.68,.22,1)'})]
-    })
-  },[lang,reduced,headerParts])
-  const selected=available.includes(pendingLanguage) ? pendingLanguage : lang
-  const commitLanguage=useCallback(next=>{
-    if(!reduced && headerRef.current && isRTL(next)!==isRTL(lang)){
-      headerStart.current=new Map(headerParts().map(node=>[node,node.getBoundingClientRect().left]))
-      headerAnimations.current.forEach(animation=>animation.cancel())
-    }
-    rememberLanguage(next)
-    setPendingLanguage(null)
-  },[lang,reduced,rememberLanguage,headerParts])
-  useEffect(()=>{
-    if(!pendingLanguage) return
-    if(reduced){commitLanguage(pendingLanguage);return}
-    const timer=setTimeout(()=>commitLanguage(pendingLanguage),140)
-    return ()=>clearTimeout(timer)
-  },[pendingLanguage,reduced,commitLanguage])
-  function switchLanguage(next){
-    if(s.card || subjectOpen)commitLanguage(next)
-    else setPendingLanguage(next===lang ? null : next)
-  }
   const renderedExam=useRef(s.exam?.exam)
   useLayoutEffect(()=>{
     const exam=s.exam?.exam
@@ -776,11 +738,8 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     document.addEventListener('visibilitychange',check)
     return ()=>{window.removeEventListener('online',check);window.removeEventListener('focus',check);window.removeEventListener('pageshow',check);document.removeEventListener('visibilitychange',check);session.dispose()}
   },[session])
-  useEffect(()=>{
-    if(!chatting){
-      document.documentElement.lang=lang
-      document.documentElement.dir=isRTL(lang)?'rtl':'ltr'
-    }
+  useLayoutEffect(()=>{
+    if(!chatting)applyLanguage(lang)
   },[lang,chatting])
   const actionsRef=useRef(null)
   const returnBounds=useRef(null)
@@ -984,12 +943,12 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
       if(result.card?.id===cardId && (result.error || result.conflict || result.dirty)) setEditing(true)
     }finally{dismissing.current=false}
   }
-  return <div className="expert" data-changing-language={selected!==lang || undefined} dir={isRTL(lang)?'rtl':'ltr'} data-reading={s.card ? true : undefined}>
+  return <div className="expert" dir={isRTL(lang)?'rtl':'ltr'} data-reading={s.card ? true : undefined}>
     <header className="review-bar"><div className="review-bar-inner">
-      <div ref={headerRef} className="review-heading">
+      <div data-language-bar="" className="review-heading">
         <ExamHeading exam={s.exam.exam} lang={lang} onSubject={onSubject} onSection={setListSection} catalog={catalog} subjectOpen={subjectOpen} setSubjectOpen={setSubjectOpen} title={title[lang]} sections={sections} section={s.card ? cards[index]?.section : null}/>
         {status}
-        <div className="review-count">
+        <div data-language-part="" className="review-count">
           {available.flatMap(code=>[copy[code].question,copy[code].done].map(label=>
             <span className="count-width" aria-hidden="true" key={code+label}><span className="count-label">{label} </span>{cards.length} / {cards.length}</span>))}
           <AnimatePresence initial={false}>
@@ -1000,7 +959,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
             </motion.span>
           </AnimatePresence>
         </div>
-        <div className="review-tools">
+        <div data-language-part="" className="review-tools">
           {s.canChat && !s.card && !selectedFollow && <button type="button" className="review-chat"
             aria-label={{ru:'Чат',en:'Chat',fr:'Discussion',ar:'المحادثة',fa:'گفتگو'}[lang]}
             disabled={s.busy || subjectOpen} onClick={enterChat}>
@@ -1009,7 +968,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
               <path d="M21 11.4c0 4.7-4 8.3-9 8.3-1.3 0-2.6-.2-3.7-.7L3 21l1.5-5A7.8 7.8 0 0 1 3 11.4c0-4.6 4-8.3 9-8.3s9 3.7 9 8.3Z"/>
             </svg>
           </button>}
-          <Globe className="review-language" selected={selected} available={available} onChange={switchLanguage}/>
+          <Globe className="review-language" selected={lang} available={available} onChange={rememberLanguage}/>
         </div>
       </div>
       <div className="review-progress" role="progressbar" aria-label={t.done} aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={done}><span style={{transform:`scaleX(${done / (cards.length || 1)})`}}/></div>

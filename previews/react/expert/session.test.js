@@ -292,3 +292,31 @@ test('only a live W authorization can switch modes and a heartbeat can withdraw 
   await assert.rejects(session.chat('second','ar'))
   await assert.rejects(session.chatSecret())
 })
+
+test('state recovers from a transient gateway failure and a truncated body without retrying denial',async t=>{
+  let count=0
+  const session=reviewSession('fixture',async()=>{
+    count++
+    if(count===1)return {ok:false,status:503}
+    if(count===2)return {ok:true,status:200,json:async()=>{throw new SyntaxError('unexpected end')}}
+    if(count===3)return {ok:true,status:200,json:async()=>({edition:'one',cards:[],expiresAt:Date.now()/1000+60})}
+    return {ok:false,status:403}
+  })
+  t.after(session.dispose)
+  await session.refresh()
+  assert.equal(session.snapshot().verified,true)
+  assert.equal(session.snapshot().error,'')
+  await session.refresh()
+  assert.equal(count,4)
+  assert.equal(session.snapshot().locked,true)
+})
+
+test('gateway retries skip writes and authorization failures',async()=>{
+  const {readerRequest}=await import('../../../assets/request.js')
+  for(const [read,status] of [[false,503],[true,403],[true,400],[false,429],[true,409]]){
+    let attempts=0
+    const {response}=await readerRequest(read,async()=>{attempts++;return {status,ok:false}})
+    assert.equal(response.status,status)
+    assert.equal(attempts,1)
+  }
+})

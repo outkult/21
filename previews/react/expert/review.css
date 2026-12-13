@@ -308,11 +308,6 @@ html:has(.expert[data-reading]){overscroll-behavior-x:none}
 
 .joint-bone{fill-rule:evenodd}
 
-@media(prefers-reduced-motion:no-preference){
- .translated-copy{transition:opacity 220ms ease-out}
- .expert[data-changing-language] .translated-copy{opacity:0;transition:opacity 115ms ease-in}
-}
-
 .joint-line-on-pale{display:none;fill:none}
 @media (prefers-color-scheme:dark){
   .joint-line-on-pale{display:inline;stroke:#51473d}
