@@ -156,7 +156,10 @@
 .history-edge{height:1px}
 .student .turn {display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
 .student .turn+.turn{margin-top:40px}
-.student .turns,.student .turns *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.student,.student *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.student .asked,.student .composer textarea{
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default
+}
 .student .asked{
   justify-self:end;max-width:86%;margin-inline:var(--pad);
   line-height:1.45;white-space:pre-wrap;text-align:start
