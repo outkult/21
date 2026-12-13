@@ -190,7 +190,6 @@
 .student .breath-drawing canvas{width:min(100%,var(--drawing-size) * 320 / 334)}
 .student .breath-figure,.student .forearm{font:400 16px/1.25 'Helvetica Neue',system-ui,sans-serif}
 .student .breath-figure .explanation,.student .forearm .explanation{min-height:3.45em}
-.student .breath-scale{margin-block:14px 16px}
 .student .forearm .plate {flex-basis:var(--drawing-size)}
 .student .forearm .scale {margin:14px 0 16px}
 .student .dock{
@@ -238,7 +237,7 @@
 @media(max-height:680px){
   .student .turns{padding-top:12px;--end-space:12px}
   .student .turn{gap:10px}
-  .student .breath-scale,.student .forearm .scale{margin-block:4px 6px}
+  .student .forearm .scale{margin-block:4px 6px}
   .student .reply-card[data-lesson]{padding-block:14px}
   .student .reply-card[data-lesson]{--drawing-size:clamp(160px,100cqh - 203px,310px)}
   .student .reply-card .recall{margin-block:8px 16px;max-height:clamp(130px,100cqh - 256px,260px)}
@@ -248,10 +247,10 @@
   .student .ink-drawing{mix-blend-mode:screen;filter:invert(1) hue-rotate(180deg) saturate(1.25)}
 }
 @media(prefers-reduced-motion:no-preference){
-  .student :is(.action,.subject-picker,.composer>button,.matches button,.month button,.back,.date-line,.slide,.ticket li button,.breath-play){
+  .student :is(.action,.subject-picker,.composer>button,.matches button,.month button,.back,.date-line,.slide,.ticket li button){
     transition:transform 100ms var(--press-ease)
   }
-  .student :is(.action,.subject-picker,.composer>button,.matches button,.month button,.back,.date-line,.slide,.ticket li button,.breath-play):enabled:active:not(:focus-visible),
+  .student :is(.action,.subject-picker,.composer>button,.matches button,.month button,.back,.date-line,.slide,.ticket li button):enabled:active:not(:focus-visible),
   .student .draw-ticket:active:not(:focus-visible) .action {
     transform:scale(.97);transition-duration:150ms
   }

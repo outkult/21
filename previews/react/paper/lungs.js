@@ -12,6 +12,27 @@ export function cycleAt(t){
   return {volume:(1-Math.cos(Math.PI*progress))/2,inhale}
 }
 
+// Invert the easing on the same half of the cycle when a hold ends.
+export function phaseAt({volume,inhale}){
+  const progress=Math.acos(1-2*volume)/Math.PI
+  return inhale ? .42*progress : 1-.58*progress
+}
+
+export function lungDrag(start,x,y){
+  const dx=(x-start.x)*start.side, dy=y-start.y
+  if(!start.axis){
+    if(Math.hypot(dx,dy)<4)return null
+    // Lock the gesture so crossing a diagonal cannot flip the phase.
+    start.axis=start.diaphragm || Math.abs(dy)>Math.abs(dx) ? 'y' : 'x'
+  }
+  const delta=start.axis==='y'?dy:dx
+  return Math.max(0,Math.min(1,start.volume+delta/(start.height*.2)))
+}
+
+export function diaphragmTap(start,time){
+  return start.diaphragm && !start.axis && time-start.time<250
+}
+
 export function brush(ctx){
   // A stable pigment texture, reused across all frames and both lungs.
   let seed=21

@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-13 · Hold the lungs to pause. Drag to control breathing and release to resume.
+
 - Codex · 2026-12-13 · Reopen the last mode and page on this device. Study resumes at the newest message.
 
 - Codex · 2026-12-13 · Chat sits beside the globe. Reload restores the current page and authorized conversations on this device.

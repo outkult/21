@@ -4,7 +4,6 @@
   display:block;width:min(100%,var(--drawing-size,320px));height:auto;aspect-ratio:320/334;
   cursor:grab;touch-action:none
 }
-.student .breath-drawing canvas{touch-action:pan-y}
 .breath-drawing .diaphragm{
   position:absolute;bottom:0;height:28%;width:min(65%,var(--drawing-size) * .66);
   border-radius:var(--corner-panel);corner-shape:var(--corner-shape);
@@ -12,20 +11,5 @@
 }
 .breath-drawing canvas:active,.breath-drawing .diaphragm:active{cursor:grabbing}
 .breath-figure button {border:none;background:transparent;color:inherit;min-height:44px;padding:0;min-width:44px}
-.breath-play {position:absolute;inset-inline-end:-9px;top:-14px;display:grid;place-items:center;border-radius:50%}
-.breath-play svg {width:16px;height:16px;fill:currentColor;opacity:.65}
-.breath-scale {display:flex;gap:10px;align-items:center;margin:14px 0 12px}
-.breath-scale input {
-  flex:1;min-width:0;width:0;margin:0;height:44px;cursor:ew-resize;
-  appearance:none;touch-action:pan-y;background:transparent
-}
-.breath-scale input::-webkit-slider-runnable-track {height:4px;background:linear-gradient(to right,var(--pencil) var(--progress,8%),var(--line) var(--progress,8%));border-radius:2px}
-.breath-scale input::-webkit-slider-thumb {
-  appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--pencil);
-}
-[dir=rtl] .breath-scale input {direction:ltr;transform:scaleX(-1)}
-.breath-scale input::-moz-range-track {height:4px;background:var(--line);border-radius:2px}
-.breath-scale input::-moz-range-progress {background:var(--pencil);height:4px}
-.breath-scale input::-moz-range-thumb {height:16px;width:16px;border:none;border-radius:50%;background:var(--pencil)}
-.breath-figure .explanation {min-height:3.6em;margin:0;font:400 19px/1.2 Georgia,serif}
+.breath-figure .explanation {min-height:3.6em;margin:20px 0 0;font:400 19px/1.2 Georgia,serif}
 .breath-figure :focus-visible {outline:2px solid var(--pencil);outline-offset:2px}
