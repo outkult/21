@@ -12,7 +12,7 @@
 .student .study-intro .card-actions{margin-top:0}
 
 .topic-study{--clearance:calc(var(--nav-height) + var(--nav-gap) + var(--safe-bottom));touch-action:pan-x pan-y}
-.topic-map,.study-focus{grid-area:1/1;min-width:0;min-height:0}
+.topic-map,.study-focus{will-change:transform;grid-area:1/1;min-width:0;min-height:0}
 .topic-map{width:var(--reader-width);justify-self:center;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:var(--clearance);overflow-anchor:none}
 .topic-map[inert]{opacity:0}
 .study-heading,.topic-heading{display:flex;align-items:center;gap:10px;font:500 15px/1.35 var(--ui)}

@@ -21,6 +21,7 @@ export function studentSession(session,translations,lang,returnToExpert,saved){
   const {exam,canChat}=session.snapshot()
   let current=saved?.lang??lang
   let downloading=false
+  const downloaded=new Map()
   return {
     translations,initialBank:canChat && saved?.bank ? saved.bank : exam.exam,
     restoreDevice:async()=>true,returnToExpert,
@@ -31,14 +32,17 @@ export function studentSession(session,translations,lang,returnToExpert,saved){
       downloading=true
       try{
         navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage('cache-models')).catch(()=>{})
-        const pending=bundle.banks.filter(row=>row.id!==bundle.bank)
+        downloaded.set(bundle.bank,bundle.validUntil)
+        const pending=bundle.banks.filter(row=>!(downloaded.get(row.id)>Date.now()/1000))
         async function download(){
           while(pending.length&&session.snapshot().canChat&&!session.snapshot().locked){
             const {id}=pending.shift()
             try{
               const bank=await session.chat(id,bundle.lang)
-              if(session.snapshot().canChat&&!session.snapshot().locked)
+              if(session.snapshot().canChat&&!session.snapshot().locked){
                 await store.write(bank,bank.validUntil*1000,id)
+                downloaded.set(id,bank.validUntil)
+              }
             }catch{/* Retry missing banks on the next online refresh. */}
           }
         }

@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-19 · Keep diagram artwork out of marker updates, reuse downloaded banks and prepare existing tab and zoom layers for animation.
+
 - Codex · 2026-12-19 · Cache authorized multilingual study banks and model assets for offline use within their existing expiry.
 
 - Codex · 2026-12-19 · Keep RTL pages centered. Highlight five Anatomy cards, loop diagrams with visible labels and no controls, support horizontal row dragging and keep navigation expanded on entry to Study.
