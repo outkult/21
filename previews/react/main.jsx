@@ -36,7 +36,7 @@ export function Reader({requireLicense,leave,session}) {
       leaveExpertMode()
     }
   },[requireLicense,s.screen])
-  if(chat)return <Student state={s} session={session} status={<HeaderStatus lang={s.lang} message={s.error}/>}/>
+  if(chat)return <Student state={s} session={session} status={<HeaderStatus message={s.error}/>}/>
   return <Access state={s} retry={reconnect} back={session?.returnToExpert} onSetup={setup} onKey={value=>{
     const key=value.trim()
     if(/^[A-Za-z0-9_-]{43}$/.test(key)){

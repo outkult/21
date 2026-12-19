@@ -505,7 +505,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   if(!s.verified || !s.exam)return <AccessMessage lang={lang} busy={!s.error}
     message={t.network} retry={session.refresh} label={t.retry}/>
   const syncCopy={ru:'ожидает синхронизации',en:'sync pending',fa:'در انتظار همگام‌سازی',fr:'synchronisation en attente',ar:'بانتظار المزامنة'}
-  const status=<HeaderStatus lang={lang} message={retrySubject || s.error ? t.network : s.syncError ? syncCopy[lang] : ''}
+  const status=<HeaderStatus message={retrySubject || s.error ? t.network : s.syncError ? syncCopy[lang] : ''}
     retry={retrySubject ?? (s.error ? session.refresh : s.syncError ? session.flush : undefined)} label={t.retry}/>
   const {cards,title}=s.exam, index=cards.findIndex(row=>row.id===id)
   const followups=import.meta.env.VITE_READER_API_ORIGIN || lang==='fa' ? [] : s.exam.followups ?? []

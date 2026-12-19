@@ -265,14 +265,14 @@ html:has(.expert[data-reading]){overscroll-behavior-x:none}
   .joint-answer[data-card-id="3.6"] .joint-muscle{fill:#874f50;stroke:#653f40}
 }
 
-.review-card .review-term{display:inline;padding:0;border:0;border-radius:3px;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;text-decoration:underline dotted var(--leaf);text-underline-offset:.18em;text-decoration-thickness:1px}
+:is(.review-card,.reader-card) .review-term{display:inline;padding:0;border:0;border-radius:3px;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;text-decoration:underline dotted var(--leaf);text-underline-offset:.18em;text-decoration-thickness:1px}
 .review-card button.joint-figure{padding:0;border:0;background:transparent;color:inherit;cursor:pointer;box-shadow:none}
 .joint-figure:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){
   .review-term[aria-pressed=true] .term-word{animation:term-reveal .24s ease-out}
   @keyframes term-reveal{from{opacity:.55}to{opacity:1}}
 }
-.review-card :is([data-flow-word],.review-term){position:relative}
+:is(.review-card,.reader-card) :is([data-flow-word],.review-term){position:relative}
 .review-term:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
 
 .review-title-track bdi{display:grid}

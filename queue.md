@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-19 · Restore inline Russian glossary taps, scroll Study rows across the full map and remove the disconnected icon while keeping retry actions.
+
 - Codex · 2026-12-19 · Restore the previous card and tab rendering layers for entry and exit. Keep marker and download optimizations.
 
 - Codex · 2026-12-19 · Keep diagram artwork out of marker updates, reuse downloaded banks and prepare existing tab and zoom layers for animation.

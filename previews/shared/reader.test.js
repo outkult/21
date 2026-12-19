@@ -222,7 +222,7 @@ test('a standard reviewer studies only the authorized exam without review metada
   const reader=await import('./reader.js?reviewer-study')
   const {studentSession}=await import('../react/expert/session.js')
   const exam={exam:'course',title:{ru:'Тест',en:'Test',ar:'اختبار'},lang:'ru',expiresAt:Date.now()/1000+60,
-    cards:[{id:'1.2',q:{ru:'Вопрос',en:'Question',ar:'سؤال'},a:{ru:'Ответ',en:'Answer'},review:{verdict:'ok',comment:'note'}}]}
+    cards:[{id:'1.2',q:{ru:'Вопрос',en:'Question',ar:'سؤال'},a:{ru:'Ответ',en:'Answer'},terms:{en:[['Answer','Ответ']]},review:{verdict:'ok',comment:'note'}}]}
   const current={verified:true,canChat:false,exam}
   const adapter=studentSession({snapshot:()=>current},{ru:[],en:[]},'ru',()=>{},{bank:'other',lang:'ar'})
   t.after(()=>reader.leaveChat(adapter))
@@ -234,6 +234,7 @@ test('a standard reviewer studies only the authorized exam without review metada
   assert.equal(reader.studyQuestion('course/1.2').a,'Ответ')
   assert.equal(reader.studyQuestion('course/1.2').review,undefined)
   await reader.changeLanguage('en')
+  assert.deepEqual(reader.studyQuestion('course/1.2').glossary.en,[['Answer','Ответ']])
   assert.equal(reader.practiceTicket()[0].a,'Answer')
   await assert.rejects(adapter.api('/state',{bank:'other'}))
   current.locked=true

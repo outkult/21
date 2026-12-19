@@ -1,7 +1,6 @@
 import React,{useId,useState} from 'react'
 import {invalidKeyMessage,languages,retryLabel,years} from '../shared/reader'
 import {isRTL} from './expert/languages'
-import {ConnectionIcon} from './HeaderStatus'
 import ReaderCard,{ReaderScreen} from './ReaderCard'
 import CardActions from './CardActions'
 import FloatInput from './smoothui/FloatInput'
@@ -31,7 +30,6 @@ export function AccessMessage({lang,message,busy,retry,label,back}){
   return <AccessCard lang={lang}>
     <div className="access-message" role="status" aria-live="polite">
       {busy?<span className="chat-thinking-dots" aria-label={connecting} role="img"><i/><i/><i/></span>:<>
-        {retry&&<ConnectionIcon offline/>}
         <h1>{message||network}</h1>
       </>}
     </div>

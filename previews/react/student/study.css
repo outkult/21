@@ -24,11 +24,12 @@
 .topic-heading{margin-inline:var(--rail-inset);min-height:var(--tap)}
 .topic-heading h2{font:700 clamp(17px,4.6vw,20px)/1.14 var(--book);text-wrap:balance;overflow-wrap:anywhere}
 .topic-rail{
-  --gap:8px;
+  /* Keep the next cover outside the viewport at each snap point. */
+  --gap:var(--rail-inset);
   display:grid;grid-auto-flow:column;align-items:start;gap:var(--gap);
   grid-auto-columns:calc((100% + var(--gap)) / var(--slots,5) - var(--gap));
-  margin-inline:calc(var(--rail-inset) - 4px);padding:4px 4px 10px;
-  overflow:auto;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding-inline:4px;
+  padding:4px var(--rail-inset) 10px;
+  overflow:auto;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding-inline:var(--rail-inset);
   overscroll-behavior-inline:contain;touch-action:pan-x pan-y
 }
 .topic-rail .topic-cover{

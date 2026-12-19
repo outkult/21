@@ -92,7 +92,6 @@
 }
 .access-message h1{max-width:18ch;text-wrap:balance}
 .access-message svg{width:clamp(72px,19vw,108px);height:auto;stroke-width:1.15}
-.access-message .disconnect-stroke{stroke:var(--pencil)}
 .access-message svg.envelope-art{width:min(100%,340px);max-height:34dvh;stroke-width:2}
 .access-message .chat-thinking-dots{font-size:32px}
 .access-key,.access-setup label,.access-error{font:var(--ui-body)}

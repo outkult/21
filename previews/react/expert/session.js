@@ -9,8 +9,8 @@ function studyBank(exam,bank,requested){
     exam.cards.every(card=>card.q[code] && card.a?.[code]))
   const lang=[requested,exam.lang,...availableLanguages].find(code=>availableLanguages.includes(code))
   if(!lang)throw Error('No complete translation')
-  const entries=exam.cards.map(({id,q,a})=>({
-    id:bank+'/'+id,q:q[lang],a:a[lang],terms:[q[lang]],
+  const entries=exam.cards.map(({id,q,a,terms})=>({
+    id:bank+'/'+id,q:q[lang],a:a[lang],terms:[q[lang]],glossary:terms,
     locales:Object.fromEntries(availableLanguages.map(code=>[code,[q[code],a[code]]]))
   }))
   return {bank,banks:[{id:bank,title:exam.title[lang],titles:exam.title}],lang,availableLanguages,

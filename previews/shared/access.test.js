@@ -53,6 +53,7 @@ for(const lang of ['ru','en','fr','ar','fa']){
     assert.equal(operator.match(/<button/g).length,2)
     const expert=render(AccessMessage,{lang,retry:noop,message:'network',label:'retry'})
     assert.match(expert,/class="action"[^>]*>retry/)
+    assert.doesNotMatch(student+expert,/<svg/)
     const locked=render(AccessMessage,{lang,message:'locked'})
     assert.match(locked,/>locked</)
     assert.doesNotMatch(locked,/<button/)

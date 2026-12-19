@@ -71,8 +71,11 @@ const Row=memo(function Row({row,open,offsets,save}){
   useLayoutEffect(()=>{
     const node=rail.current
     function fit(){
-      // Size every column from the rail, including the final gap and focus inset.
-      node.style.setProperty('--slots',Math.max(1,Math.floor(node.clientWidth/58)))
+      const style=getComputedStyle(node)
+      const width=node.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)
+      const gap=parseFloat(style.columnGap)
+      const tap=parseFloat(style.getPropertyValue('--tap'))
+      node.style.setProperty('--slots',Math.max(1,Math.floor((width+gap)/(tap+gap))))
     }
     fit()
     node.scrollLeft=offsets.current[row.key]??0
