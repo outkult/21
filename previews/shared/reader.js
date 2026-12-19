@@ -150,7 +150,10 @@ async function load(cached = bundleInUse, bank = selectedBank, lang) {
   // A background lease check may have started several globe taps ago.
   const active = current() && state.bank===bundle.bank && state.lang!==bundle.lang
   await displayWithHistory(active && hasLocale(bundle,state.lang) ? localized(bundle,state.lang) : bundle)
-  if (session===owner && bundle.year) await saveBundle(bundleInUse)
+  if (session===owner && bundle.year) {
+    await saveBundle(bundleInUse)
+    if(session===owner)void owner.preload?.(cache,bundle)
+  }
 }
 const chatScope = bundle => [bundle.lang,bundle.year,bundle.semester,...(bundle.bank ? [bundle.bank] : [])].join('-')
 function resolveTurns(bundle, turns, cards) {

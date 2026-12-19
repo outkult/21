@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-19 · Cache authorized multilingual study banks and model assets for offline use within their existing expiry.
+
 - Codex · 2026-12-19 · Keep RTL pages centered. Highlight five Anatomy cards, loop diagrams with visible labels and no controls, support horizontal row dragging and keep navigation expanded on entry to Study.
 
 - Codex · 2026-12-19 · Open Student by default, group cards by topic, restore reading position and keep Expert settings per tab. Update exams, schedules and card gestures.

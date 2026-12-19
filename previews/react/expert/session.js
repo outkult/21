@@ -20,10 +20,31 @@ function studyBank(exam,bank,requested){
 export function studentSession(session,translations,lang,returnToExpert,saved){
   const {exam,canChat}=session.snapshot()
   let current=saved?.lang??lang
+  let downloading=false
   return {
     translations,initialBank:canChat && saved?.bank ? saved.bank : exam.exam,
     restoreDevice:async()=>true,returnToExpert,
     chatSecret:canChat?session.chatSecret:undefined,
+    studentCacheSecret:canChat?session.chatSecret:undefined,
+    async preload(store,bundle){
+      if(!canChat||!store||downloading||!session.snapshot().authorized)return
+      downloading=true
+      try{
+        navigator.serviceWorker?.ready.then(reg=>reg.active?.postMessage('cache-models')).catch(()=>{})
+        const pending=bundle.banks.filter(row=>row.id!==bundle.bank)
+        async function download(){
+          while(pending.length&&session.snapshot().canChat&&!session.snapshot().locked){
+            const {id}=pending.shift()
+            try{
+              const bank=await session.chat(id,bundle.lang)
+              if(session.snapshot().canChat&&!session.snapshot().locked)
+                await store.write(bank,bank.validUntil*1000,id)
+            }catch{/* Retry missing banks on the next online refresh. */}
+          }
+        }
+        await Promise.all([download(),download()])
+      }finally{downloading=false}
+    },
     async api(path,{bank,lang}){
       const state=session.snapshot()
       if(path!=='/state'||!state.verified||state.locked||!state.exam)throw Error('Invalid request')
@@ -139,7 +160,7 @@ export function reviewSession(key, post = fetch, now = Date.now, cache = null, s
           expiryTimer = setTimeout(lock, Math.min(deadline-now(),2147483647))
           const restored=saved.batchReviews ? projectReviews(saved,await journal.queued()) : saved
           if(state.locked)return
-          update({exam:restored,verified:globalThis.navigator?.onLine===false})
+          update({exam:restored,canChat:saved.canChat===true,verified:globalThis.navigator?.onLine===false})
           if(batching())queue.schedule()
         }
       }
@@ -158,14 +179,14 @@ export function reviewSession(key, post = fetch, now = Date.now, cache = null, s
       }
       if (!sync.cards && !sync.reviews) {
         const capability=sync.catalogAvailable===true
-        if (state.exam.expiresAt !== sync.expiresAt || Boolean(state.exam.catalogAvailable)!==capability) {
-          update({verified:true,exam:{...state.exam,expiresAt:sync.expiresAt,catalogAvailable:capability},error:''})
+        if (state.exam.canChat!==state.canChat || state.exam.expiresAt !== sync.expiresAt || Boolean(state.exam.catalogAvailable)!==capability) {
+          update({verified:true,exam:{...state.exam,canChat:state.canChat,expiresAt:sync.expiresAt,catalogAvailable:capability},error:''})
           remember()
         } else if (!state.verified || state.error) update({verified:true,error:''})
         return
       }
       let data = sync.cards ? sync : {
-        ...state.exam, ...(sync.followupReviews ? {followups:(state.exam.followups ?? []).map(item=>
+        ...state.exam, canChat:state.canChat, ...(sync.followupReviews ? {followups:(state.exam.followups ?? []).map(item=>
           ({...item,review:sync.followupReviews[item.round]?.[item.id] ?? item.review}))} : {}), revision:sync.revision, expiresAt:sync.expiresAt, catalogAvailable:sync.catalogAvailable===true,
         cards:state.exam.cards.map(row=>({...row,review:sync.reviews[row.id] ?? row.review,
           opened:row.opened || sync.opened?.includes(row.id)})),
