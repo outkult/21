@@ -1,4 +1,7 @@
 :root[data-student]{overflow:hidden}
+/* The folded tab hit area can extend past the left edge in RTL. Keep it
+   out of document scroll bounds without narrowing the moving card track. */
+:root[data-student] #app{overflow-x:clip}
 .student {
   --page-top:14px;
   --nav-gap:15px;

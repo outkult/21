@@ -1,14 +1,14 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {Figure} from '../expert/IllustratedAnswer'
-import {pathways,progress,shorten} from './pathways'
+import {pathways,progress,shorten,cycleProgress} from './pathways'
 import './diagram.css'
 
 const words={
-  fa:['پنهان کردن برچسب‌ها','نمایش برچسب‌ها','پخش','مکث','انقباض'],
-  ru:['Скрыть подписи','Показать подписи','Воспроизвести','Пауза','Сокращение'],
-  en:['Hide labels','Show labels','Play','Pause','Contraction'],
-  fr:['Masquer les légendes','Afficher les légendes','Lire','Pause','Contraction'],
-  ar:['إخفاء التسميات','إظهار التسميات','تشغيل','إيقاف مؤقت','انقباض'],
+  fa:['پنهان کردن برچسب‌ها','نمایش برچسب‌ها'],
+  ru:['Скрыть подписи','Показать подписи'],
+  en:['Hide labels','Show labels'],
+  fr:['Masquer les légendes','Afficher les légendes'],
+  ar:['إخفاء التسميات','إظهار التسميات'],
 }
 
 function Marker({part,value,graph}){
@@ -49,49 +49,49 @@ export default function Diagram({figure,lang,cardId,bank,active}){
   const muscle=bank?.startsWith('histology')&&key==='1.12'
   const routes=anatomy||graph?pathways(key,figure).filter(([d])=>d):[]
   const [hidden,hide]=useState(false)
-  const [playing,play]=useState(false)
+  const animated=routes.length>0||muscle
   const [value,setValue]=useState(0)
   const root=useRef(null)
   const t=words[lang]
   useEffect(()=>{
-    if(!playing)return
-    if(!active){play(false);return}
-    const start=performance.now()-value*4800
-    const stop=()=>play(false)
-    let frame
+    if(!animated||!active)return
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+    let visible=false,frame,previous
     function step(time){
-      const next=Math.min(1,(time-start)/4800)
-      setValue(Math.max(0,next))
-      if(next>=1)stop()
-      else frame=requestAnimationFrame(step)
+      if(previous!=null){
+        const delta=time-previous
+        setValue(current=>cycleProgress(current,delta))
+      }
+      previous=time
+      frame=requestAnimationFrame(step)
     }
-    const observer=new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)stop()})
+    function sync(){
+      cancelAnimationFrame(frame)
+      previous=undefined
+      if(visible&&!document.hidden&&!reduce.matches)frame=requestAnimationFrame(step)
+    }
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()})
     observer.observe(root.current)
-    document.addEventListener('visibilitychange',stop)
-    frame=requestAnimationFrame(step)
-    return ()=>{cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener('visibilitychange',stop)}
-  },[active,playing])
-  if(!figure.labels.length)return <Figure figure={figure} lang={lang}/>
+    document.addEventListener('visibilitychange',sync)
+    reduce.addEventListener('change',sync)
+    return ()=>{
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      document.removeEventListener('visibilitychange',sync)
+      reduce.removeEventListener('change',sync)
+    }
+  },[active,animated])
+  if(!figure.labels.length&&!animated)return <Figure figure={figure} lang={lang}/>
   return <span className="diagram" ref={root}>
-    <Figure figure={muscle?shorten(figure,value):figure} lang={lang} hiddenLabels={hidden}
+    <Figure figure={muscle?shorten(figure,value):figure} lang={lang} hiddenLabels={!animated&&hidden}
       overlay={routes.map((part,i)=><Marker key={i} part={part} value={value} graph={graph}/>)}/>
-    <span className="diagram-tools">
-      {(routes.length>0||muscle)&&<>
-        <button type="button" aria-label={t[playing?3:2]} onClick={()=>{if(value>=1)setValue(0);play(!playing)}}>
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path d={playing?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z'}/>
-          </svg>
-        </button>
-        <input type="range" min="0" max="1000" value={Math.round(value*1000)}
-          aria-label={muscle?t[4]:figure.title} aria-valuetext={Math.round(value*100)+'%'}
-          onPointerDown={()=>play(false)} onChange={e=>{play(false);setValue(e.target.valueAsNumber/1000)}}/>
-      </>}
+    {!animated&&<span className="diagram-tools">
       <button type="button" aria-label={t[hidden?1:0]} title={t[hidden?1:0]} onClick={()=>hide(!hidden)}>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>
           {hidden&&<path d="M3 3L21 21"/>}
         </svg>
       </button>
-    </span>
+    </span>}
   </span>
 }

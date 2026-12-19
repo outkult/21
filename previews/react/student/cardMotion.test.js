@@ -55,3 +55,16 @@ for(const lang of ['ru','ar'])test('both sides have their own whole-card page be
     assert.deepEqual(buttons.map(b=>b.slice(1)),[['action secondary',labels[0]],['action',labels[1]]])
   }
 })
+
+test('animated answers show their labels without playback or visibility controls',()=>{
+  const figure={title:'Flow',description:'Route',viewBox:[200,120],
+    labels:[{x:20,y:20,text:'Label',size:12}],paths:[{role:'accent',d:'M0 0L10 10'}]}
+  for(const [bank,id] of [['anatomy-year2-2026','5.3'],['medicine-biochemistry-2025-sem4','14'],['histology-year2-2026','1.12'],['anatomy-year2-2026','2.3']]){
+    const question={id:bank+'/'+id,q:'Question',a:':::figure '+JSON.stringify(figure)+'\nAnswer'}
+    const html=renderToStaticMarkup(createElement(StudyCard,{state:{lang:'en',bank},row:{name:'Topic',color:0},
+      screen:{ref:{current:null}},front:true,active:true,revealed:true,question}))
+    assert.match(html,/>Label<\/text>/)
+    assert.equal(html.includes('diagram-tools'),id==='2.3')
+    assert.doesNotMatch(html,/type="range"|aria-label="(Pause|Play)"/)
+  }
+})

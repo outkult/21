@@ -136,3 +136,15 @@ test('Study handles pinch without taking over vertical or horizontal scrolling',
   stop()
   assert.equal(blocked('wheel',{deltaY:-18,ctrlKey:true}),false)
 })
+
+test('demo highlights stay on the selected Anatomy cards in every language',()=>{
+  const keys=['2.22','2.23','2.24','2.25','2.26','2.38','3.29','3.30']
+  for(const lang of ['ru','en','fr','ar','fa']){
+    for(const bank of ['anatomy-year2-2026','histology-year2-2026']){
+      const cards=keys.map(key=>({id:bank+'/'+key,q:lang}))
+      const highlighted=topicRows(cards,bank,lang,'').flatMap(row=>row.cards)
+        .filter(card=>card.highlighted).map(card=>card.id.split('/').pop())
+      assert.deepEqual(highlighted,bank.startsWith('anatomy')?['2.23','2.24','2.25','2.38','3.29']:[])
+    }
+  }
+})

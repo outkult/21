@@ -4,9 +4,10 @@
 .student .diagram .joint-figure{display:block;width:100%;margin:0;float:none}
 .student .diagram .joint-figure svg{margin:0;padding:0}
 .student .diagram .joint-figure>span{display:flex;align-items:center;justify-content:center;min-height:var(--tap);padding-inline:40px}
-.diagram-tools{display:flex;align-items:center;gap:6px;color:var(--muted)}
-.diagram-tools button{display:grid;place-items:center;width:var(--tap);height:var(--tap);flex:none;border-radius:50%}
-.diagram-tools button:only-child{position:absolute;inset-inline-end:-6px;bottom:0}
-.diagram-tools input{width:0;flex:1;height:var(--tap);accent-color:var(--pencil);cursor:ew-resize}
+.diagram-tools{color:var(--muted)}
+.diagram-tools button{
+  display:grid;place-items:center;width:var(--tap);height:var(--tap);border-radius:50%;
+  position:absolute;inset-inline-end:-6px;bottom:0
+}
 .diagram-tools button:active{color:var(--ink)}
 .student .reply-text h2.long-topic{font-size:clamp(18px,5vw,21px);line-height:1.24}

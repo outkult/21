@@ -45,6 +45,8 @@
 .topic-sketch path:is([data-part=bone],[data-part=muscle],[data-part=viscera]){fill:color-mix(in srgb,currentColor 16%,transparent)}
 .student .topic-rail .topic-cover{outline:2px solid transparent;outline-offset:2px}
 .student .topic-rail .topic-cover:is(:active,:focus-visible){outline-color:var(--topic-accent)}
+.topic-rail .topic-cover[data-highlighted]{background:var(--answer-action)}
+.topic-cover[data-highlighted] .topic-lines{color:var(--topic-accent)}
 .topic-rail .topic-cover:active{background:var(--answer-paper)}
 .study-focus .study-round:focus-visible{outline:none}
 .study-focus{position:relative}

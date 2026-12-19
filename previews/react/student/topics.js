@@ -1,3 +1,5 @@
+const demoCards=new Set(['2.23','2.24','2.25','2.38','3.29'])
+
 // Each range ends at a stable course question number, never a translated string or array index.
 const labels={
   basics:'Общие вопросы|Foundations|Généralités|مبادئ عامة|مبانی',
@@ -106,7 +108,8 @@ export function topicRows(cards,bank,lang,title){
       rows.set(key,{key,name,cards:[],color:rows.size%7})
     }
     const row=rows.get(key)
-    row.cards.push({...card,number:row.cards.length+1})
+    const highlighted=bank==='anatomy-year2-2026'&&demoCards.has(card.id.split('/').at(-1))
+    row.cards.push({...card,highlighted,number:row.cards.length+1})
   }
   return [...rows.values()]
 }

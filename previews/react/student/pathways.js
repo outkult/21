@@ -37,3 +37,7 @@ export function shorten(figure,amount){
   })
   return {...figure,paths}
 }
+
+export function cycleProgress(value,elapsed){
+  return (value+elapsed/4800)%1
+}

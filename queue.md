@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-19 · Keep RTL pages centered. Highlight five Anatomy cards, loop diagrams with visible labels and no controls, support horizontal row dragging and keep navigation expanded on entry to Study.
+
 - Codex · 2026-12-19 · Open Student by default, group cards by topic, restore reading position and keep Expert settings per tab. Update exams, schedules and card gestures.
 
 - Codex · 2026-12-13 · Deploy Pages on main pushes after tests and build checks. Keep manual dispatch with revision validation.

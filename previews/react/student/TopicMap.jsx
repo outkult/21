@@ -33,7 +33,7 @@ function Sketch({id}){
 
 const Cover=memo(function Cover({card,open}){
   const {d,height}=silhouette(card.q)
-  return <ReaderCard as="button" className="topic-cover" type="button" data-index={card.index}
+  return <ReaderCard as="button" className="topic-cover" type="button" data-index={card.index} data-highlighted={card.highlighted||undefined}
     onClick={e=>open(card.index,e.currentTarget.parentElement)} aria-label={card.q}>
     {card.illustrated?<Sketch id={card.id}/>:(
       <svg className="topic-lines" aria-hidden="true" viewBox={'0 0 42 '+height}>
@@ -45,6 +45,29 @@ const Cover=memo(function Cover({card,open}){
 
 const Row=memo(function Row({row,open,offsets,save}){
   const rail=useRef(null)
+  const drag=useRef(null)
+  // Touch and trackpad gestures scroll natively. Capture mouse drags only
+  // once the pointer leaves the tap threshold on an overflowing row.
+  function down(e){
+    const node=e.currentTarget
+    if(e.pointerType==='mouse'&&e.button===0&&node.scrollWidth>node.clientWidth)
+      drag.current={id:e.pointerId,x:e.clientX,left:node.scrollLeft}
+  }
+  function move(e){
+    const start=drag.current,node=e.currentTarget
+    if(!start||start.id!==e.pointerId||!e.buttons)return
+    const dx=e.clientX-start.x
+    if(!node.hasPointerCapture(e.pointerId)){
+      if(Math.abs(dx)<4)return
+      node.setPointerCapture(e.pointerId)
+      node.style.scrollSnapType='none'
+    }
+    node.scrollLeft=start.left-dx
+  }
+  function end(e){
+    drag.current=null
+    e.currentTarget.style.removeProperty('scroll-snap-type')
+  }
   useLayoutEffect(()=>{
     const node=rail.current
     function fit(){
@@ -65,7 +88,8 @@ const Row=memo(function Row({row,open,offsets,save}){
     <div className="topic-heading">
       <h2>{row.name}</h2>
     </div>
-    <div className="topic-rail" data-row={row.key} ref={rail}>
+    <div className="topic-rail" data-row={row.key} ref={rail}
+      onPointerDown={down} onPointerMove={move} onPointerUp={end} onLostPointerCapture={end} onPointerCancel={end}>
       {row.cards.map(card=><Cover key={card.id} card={card} open={open}/>)}
     </div>
   </section>

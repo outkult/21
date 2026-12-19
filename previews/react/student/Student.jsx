@@ -28,19 +28,20 @@ export default function Student({state,session,status}){
     else fold.set(target)
   },[compact,fold,reduced])
   const swipe=useCallback(next=>{
-    setExpanded(false)
+    setExpanded(!Conversation&&next===0)
     setTab(next)
-  },[])
+  },[Conversation])
   function select(next){
-    setExpanded(!Conversation && next!==0 && next!==tab)
+    setExpanded(!Conversation && (next===0 || next!==tab))
     if(next===tab)return
     setTab(next)
     haptic('tab')
   }
   async function study(bank){
     if(bank!==state.bank)await chooseBank(bank)
-    if(snapshot().bank===bank){setExpanded(false);setTab(0)}
+    if(snapshot().bank===bank)swipe(0)
   }
+  const studying=!Conversation&&tab===0
   const pages=<>
     {Conversation
       ? <Conversation fold={fold} expanded={expanded} key={state.bank+'-'+state.lang} state={state} active={tab===0}/>
@@ -50,7 +51,13 @@ export default function Student({state,session,status}){
   </>
   return <ReaderScreen className="student" data-compact={compact||undefined} data-deck={!Conversation||undefined} data-welcome={Conversation && tab===0 && !state.history.length || undefined} {...artworkEvents}
     onKeyDown={event=>{if(expanded && event.key==='Escape')setExpanded(false)}}
-    onPointerDownCapture={event=>{if(expanded && !event.target.closest('.reader-nav'))setExpanded(false)}}>
+    onPointerDownCapture={event=>{if(expanded&&!studying&&!event.target.closest('.reader-nav'))setExpanded(false)}}
+    onScrollCapture={event=>{
+      if(studying&&expanded&&event.target.matches('.topic-map,.topic-rail,.study-round'))setExpanded(false)
+    }}
+    onClickCapture={event=>{
+      if(studying&&expanded&&event.target.closest('.topic-cover,.card-side'))setExpanded(false)
+    }}>
     <div className="student-status">{status}</div>
     {Conversation?pages:<CardPager tab={tab} rtl={['ar','fa'].includes(state.lang)} onSelect={swipe}>
       {pages}
