@@ -112,7 +112,7 @@
     rgba(0,0,0,.92) calc(100% - var(--fade-height) * .68),
     rgba(0,0,0,.66) calc(100% - var(--fade-height) * .32),rgba(0,0,0,.36));
 }
-.card-track{display:flex;height:100%;will-change:transform}
+.card-track{display:flex;height:100%}
 .study-stack{
   display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);flex:0 0 100%;min-width:0;
   position:relative;isolation:isolate;
