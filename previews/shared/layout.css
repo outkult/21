@@ -6,17 +6,46 @@
   --corner-inset: calc(14px * var(--corner-scale));
   --corner-panel: calc(22px * var(--corner-scale));
   --corner-surface: calc(clamp(25px, 4vw, 32px) * var(--corner-scale));
-  --paper: light-dark(#f8faf6, #101211);
-  --ink: light-dark(#202c24, #d9dbd8);
-  --muted: light-dark(#57675b, #a3aaa5);
-  --line: light-dark(#c8d4c8, #343936);
-  --leaf: light-dark(#23583d, #9eafa3);
-  --on-leaf: light-dark(white, #172019);
-  --wash: light-dark(#e6eee4, #232725);
-  --surface: light-dark(white, #1b1e1c);
-  font:
-    16px/1.5 system-ui,
-    sans-serif;
+  --section-paper-light:#fbf9f3;
+  --section-paper-dark:#191917;
+  --paper:light-dark(var(--section-paper-light),var(--section-paper-dark));
+  --ink:light-dark(#101010,#faf9f5);
+  --muted:light-dark(#70706e,#b6b4af);
+  --surface:light-dark(#fff,#242321);
+  --wash:light-dark(#efeeeb,#353431);
+  --line:light-dark(#e3e2de,#454440);
+  --leaf:var(--ink);
+  --on-leaf:var(--surface);
+  --pencil:#ff6900;
+  --book:Georgia,'Noto Serif',serif;
+  --card-shadow:0 2px 4px -1px #301d1012,0 7px 18px -6px #301d101a;
+  --card-resize:420ms cubic-bezier(.22,.61,.36,1);
+  --card-radius:clamp(var(--corner-panel),6.4vw,var(--corner-surface));
+  --pill:999px;
+  --press-ease:cubic-bezier(.23,1,.32,1);
+  --rail-inset:clamp(16px,4vw,24px);
+  --card-inset:calc(var(--rail-inset) - 5px);
+  --pad:clamp(18px,5.65vw,30px);
+  --ui:'Helvetica Neue',system-ui,sans-serif;
+  --ui-body:400 17px/1.3 var(--ui);
+  --reader-title:700 clamp(26px,8.46vw,33px)/1.1 var(--book);
+  --reader-text:400 19px/1.45 var(--book);
+  --reader-width:min(100%,620px);
+  --tap:44px;
+  --action-height:54px;
+  --action-type:600 clamp(16px,4.6vw,19px)/1.25 var(--ui);
+  --action-gap:8px;
+  --danger:light-dark(#a32323,#ffabab);
+  --destructive:light-dark(#b42520,#9f251f);
+  --on-destructive:white;
+  --scrim:rgb(0 0 0 / .46);
+  --model-accent:light-dark(#164b91,#a5c6ff);
+  --approval-ink:light-dark(#167442,#91cc9e);
+  --approval-fill:light-dark(#83d79b,#69c88a);
+  --revision-ink:light-dark(#835700,#d7b681);
+  --revision-fill:light-dark(#f5c34b,#d3a253);
+  --verdict-contrast:#172219;
+  font:16px/1.5 var(--ui);
   background: var(--paper);
   color: var(--ink);
 }
@@ -55,39 +84,12 @@ header {
   gap: 13px;
   min-height: 76px;
 }
-.mark {
-  font:
-    italic 650 34px/1 Georgia,
-    serif;
-  letter-spacing: -0.09em;
-  color: var(--leaf);
-}
 header small {
   color: var(--muted);
   font-size: 12px;
 }
 header button {
   margin-inline-start: auto;
-}
-.gate header {
-  justify-content: center;
-}
-.gate-panel {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  width: min(310px, 84vw);
-}
-.gate-panel form {
-  display: grid;
-  gap: 15px;
-}
-.gate-panel label {
-  display: grid;
-  gap: 6px;
-}
-.gate-panel :is(input, select) {
-  width: 100%;
 }
 .dock {
   position: sticky;
@@ -134,21 +136,8 @@ dialog {
   width: min(400px, 90vw);
 }
 dialog::backdrop {
-  background: #0c190f66;
+  background: var(--scrim);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .gate-panel form,
-  .gate-panel > .entry {
-    animation: step 0.2s ease-out;
-  }
-  @keyframes step {
-    from {
-      opacity: 0;
-      transform: translateX(24px);
-    }
-  }
-}
-
 header::after {
   content: '';
   position: absolute;
@@ -163,4 +152,64 @@ header::after {
     color-mix(in srgb, var(--paper) 4%, transparent) 87%,
     transparent
   );
+}
+
+@media(prefers-color-scheme:dark){
+  :root{--card-shadow:inset 0 1px 0 #ffffff0b,0 8px 20px -8px #0006}
+}
+:where(button,select,input,textarea,a):focus-visible{outline:2px solid var(--pencil);outline-offset:2px}
+:where(button,select,input,textarea):disabled{cursor:default;opacity:.55}
+:where(button,select,input,textarea){color:inherit;accent-color:var(--leaf);-webkit-tap-highlight-color:transparent}
+/* Each section carries its paper and ink through the reader and its stacked cards. */
+[data-exam-section="1"]{--section-hue:146;--section-paper-light:#f6f9f4;--section-paper-dark:#131514}
+[data-exam-section="2"]{--section-hue:83;--section-paper-light:#fbf6e9;--section-paper-dark:#171613}
+[data-exam-section="3"]{--section-hue:48;--section-paper-light:#fcf4ed;--section-paper-dark:#171513}
+[data-exam-section="4"]{--section-hue:302;--section-paper-light:#f8f4fa;--section-paper-dark:#161418}
+[data-exam-section="5"]{--section-hue:6;--section-paper-light:#fcf3f4;--section-paper-dark:#171416}
+[data-exam-section="6"]{--section-hue:240;--section-paper-light:#f2f7fb;--section-paper-dark:#121517}
+:root[data-exam-section]{
+  --paper:light-dark(var(--section-paper-light),var(--section-paper-dark));
+  --surface:light-dark(oklch(98.8% .012 var(--section-hue)),oklch(26% .009 var(--section-hue)));
+  --ink:light-dark(oklch(23% .016 var(--section-hue)),oklch(85% .006 var(--section-hue)));
+  --muted:light-dark(oklch(43% .023 var(--section-hue)),oklch(70% .012 var(--section-hue)));
+  --line:light-dark(oklch(84% .033 var(--section-hue)),oklch(33% .013 var(--section-hue)));
+  --wash:light-dark(oklch(93% .033 var(--section-hue)),oklch(28% .012 var(--section-hue)));
+  --leaf:light-dark(oklch(41% .069 var(--section-hue)),oklch(73% .031 var(--section-hue)));
+}
+:is(:root,.review-card)[data-exam-section]{
+  --section-light:light-dark(oklch(95.7% .028 var(--section-hue)),oklch(36% .049 var(--section-hue)));
+  --section-shade:light-dark(oklch(92.7% .038 var(--section-hue)),oklch(32% .041 var(--section-hue)));
+  --review-card-paper:linear-gradient(160deg,light-dark(oklch(99.1% .009 var(--section-hue)),oklch(29% .021 var(--section-hue))),
+    light-dark(oklch(97.4% .017 var(--section-hue)),oklch(27% .017 var(--section-hue))));
+}
+.review-card[data-exam-section]{
+  border-color:var(--line);
+  background:var(--review-card-paper);
+}
+
+@media(prefers-color-scheme:dark){
+  [data-exam-section="1"]{--section-hue:153;--band-start:151;--band-end:164}
+  [data-exam-section="2"]{--section-hue:67;--band-start:72;--band-end:60;--section-paper-dark:#171411}
+  [data-exam-section="3"]{--section-hue:38;--band-start:43;--band-end:31}
+  [data-exam-section="4"]{--section-hue:295;--band-start:301;--band-end:288}
+  [data-exam-section="5"]{--section-hue:354;--band-start:2;--band-end:348}
+  [data-exam-section="6"]{--section-hue:247;--band-start:240;--band-end:254}
+  .review-card[data-exam-section]{
+    --section-light:oklch(35.5% .043 var(--band-start));
+    --section-shade:oklch(32% .035 var(--band-end));
+  }
+  .review-card[data-exam-section]{color:oklch(90% .008 var(--section-hue));border-color:oklch(39% .025 var(--section-hue))}
+}
+
+/* Topic ink stays on the page. It never changes the surrounding paper or toolbar. */
+[data-tone="0"]{--topic-accent:light-dark(#bd5010,#ff8a43)}
+[data-tone="1"]{--topic-accent:light-dark(#2469aa,#80baff)}
+[data-tone="2"]{--topic-accent:light-dark(#3c814d,#8ccf96)}
+[data-tone="3"]{--topic-accent:light-dark(#a33e64,#ff92b5)}
+[data-tone="4"]{--topic-accent:light-dark(#7351b8,#bd9cff)}
+[data-tone="5"]{--topic-accent:light-dark(#177870,#6bd3c6)}
+[data-tone="6"]{--topic-accent:light-dark(#946517,#edc36a)}
+[data-tone]{
+  --answer-paper:color-mix(in srgb,var(--topic-accent) 10%,var(--surface));
+  --answer-action:color-mix(in srgb,var(--topic-accent) 28%,var(--surface));
 }

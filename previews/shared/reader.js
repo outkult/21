@@ -1,3 +1,4 @@
+import {deal} from './studyRound.js'
 import {applyLanguage} from '../react/expert/languages.js'
 import {restorePosition} from './resume.js'
 import {offlineStore} from './offline.js'
@@ -233,7 +234,9 @@ async function displayWithHistory(bundle, switching=false) {
     a:opening.a,title:opening.q,choices:[],cardId:opening.id})
   linkedCard = undefined
   if (history.length > 40) history = history.slice(-40)
-  if (data.year) {
+  // A verified review exam already identifies the course without license setup.
+  const ready=data.year || (session.returnToExpert && data.bank)
+  if (ready) {
     if (!Array.isArray(bank) || !(validUntil*1000 > Date.now())) throw Error('reconnect')
     clearTimeout(leaseTimer)
     bundleInUse = bundle
@@ -249,9 +252,9 @@ async function displayWithHistory(bundle, switching=false) {
     canChangeLanguage: data.canChangeLanguage===true || !!session.returnToExpert,
     ...(differentBank ? {query:'',choices:[]} : {}),
     year: data.year || 1,
-    screen: data.year ? 'reader' : 'setup',
+    screen: ready ? 'reader' : 'setup',
     t,
-    term: [t[2] + ' ' + data.year, t[3] + ' ' + data.semester]
+    term: !data.year ? data.banks?.[0]?.title??'' : [t[2] + ' ' + data.year, t[3] + ' ' + data.semester]
       .join(' · ')
       .toLocaleLowerCase(),
     history,
@@ -408,6 +411,19 @@ export function search(query) {
   const choices = query.trim().length >= 2 ? matchQuestions(entries,query.trim()).choices : []
   update({query,choices,error:''})
 }
+// Keep the full bank in the reader, outside the UI snapshot.
+export function studyIndex(){
+  if(!current())return []
+  return bundleInUse.entries.map(({id,q,a})=>({id,q,illustrated:a?.includes(':::figure ')}))
+}
+export function studyQuestion(id){
+  return current()?bundleInUse.entries.find(row=>row.id===id):null
+}
+export function studyRound(previous,again){
+  if(!current())return null
+  return deal(bundleInUse.entries,previous,again)
+}
+
 // Draw a single practice ticket from the current course. Never include
 // chat supplements, and never put a question index in the UI snapshot.
 export function practiceTicket(ids) {

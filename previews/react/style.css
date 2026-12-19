@@ -1,21 +1,16 @@
 @import 'tailwindcss';
 @import '../shared/layout.css';
 @import '../shared/deck.css';
+@import './header-status.css';
 
-:root { --color-brand: var(--leaf); }
-.react .mark { font:650 23px/1 system-ui;letter-spacing:-.075em }
-.react header button,.react select,.react .primary {
-  background:var(--wash);color:var(--ink);border-radius:var(--corner-control);corner-shape:var(--corner-shape);padding:8px 14px;
+:root{
+  --color-brand:var(--leaf);--color-background:var(--surface);--color-foreground:var(--ink);
+  --color-primary:var(--ink);--color-primary-foreground:var(--surface);--color-ring:var(--pencil);
 }
-.react .license-field {background:var(--surface);border:1px solid var(--line);border-radius:var(--corner-inset);corner-shape:var(--corner-shape);padding:14px;width:100%;outline:none}
-.react .license-label {background:var(--surface);color:var(--muted)}
-.react .gate-panel {--license-error-color:light-dark(#a32323,#ffabab)}
-.react .license-field[aria-invalid="true"] {border-color:var(--license-error-color)}
-.license-error {position:absolute;inset-block-start:100%;inset-inline:0;margin-block-start:8px;color:var(--license-error-color);font-size:.875rem;overflow-wrap:anywhere}
 .chat-thinking { display:flex;align-items:center;gap:.45em;color:var(--muted); }
 .chat-thinking-dots { display:inline-flex;gap:.2em; }
 .chat-thinking-dots i { inline-size:.24em;block-size:.24em;border-radius:50%;background:currentColor;opacity:.5; }
-.subject-menu[data-origin="composer"]::backdrop{background:rgb(0 0 0 / .46);opacity:0;}
+.subject-menu[data-origin="composer"]::backdrop{background:var(--scrim);opacity:0;}
 .subject-menu[data-origin="composer"][open]::backdrop{opacity:1;}
 @media(prefers-reduced-motion:no-preference){
  .subject-menu[data-origin="composer"]{--composer-sheet-time:240ms;--composer-sheet-ease:cubic-bezier(.32,.72,0,1);

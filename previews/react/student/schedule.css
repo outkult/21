@@ -5,8 +5,8 @@
 .schedule .down{transform:rotate(90deg)}
 .agenda .month{margin-block:-4px 12px;margin-inline-end:-13px}
 .agenda .month h1{flex:1;font-size:clamp(24px,7.95vw,31px)}
-.agenda .month h1::first-letter{text-transform:uppercase}
-.agenda .month button{display:grid;place-items:center;width:44px;height:44px}
+.agenda .month h1{text-transform:lowercase}
+.agenda .month button{display:grid;place-items:center;width:var(--tap);height:var(--tap)}
 .agenda .exam-date{padding-block:18px}
 .agenda .exam-date+.exam-date{border-top:1px solid var(--line)}
 .agenda .exam-date:first-of-type{padding-bottom:40px}
@@ -18,7 +18,7 @@
   .agenda .date-line .subject{padding-inline-start:10px;font-size:18px}
   .agenda .month h1{font-size:23px}
 }
-.agenda .date-toggle{width:44px;min-height:44px;display:grid;place-items:center;margin-inline-end:-8px}
+.agenda .date-toggle{width:var(--tap);min-height:var(--tap);display:grid;place-items:center;margin-inline-end:-8px}
 .agenda .day{position:relative;display:grid;place-items:center;width:clamp(52px,17.8vw,70px);flex:none}
 .agenda .day img{position:absolute;max-width:none;width:102%;margin-inline-end:19px}
 .agenda [data-day="19"] .day img{width:133%}
@@ -28,31 +28,24 @@
   min-height:59px;padding-inline-start:15px;border-inline-start:1px solid var(--line);
   font:700 clamp(19px,5.65vw,22px)/1.2 var(--book)
 }
-.agenda .subject small{margin-top:3px;font:400 17px/1.3 'Helvetica Neue',system-ui,sans-serif}
+.agenda .subject small{margin-top:3px;font:var(--ui-body)}
 .agenda .subject small span{font-size:20px}
 .agenda .offer{display:flex;flex-direction:column;align-items:flex-end;gap:clamp(16px,4.6dvh,36px);margin:8px 0 9px}
 .agenda .slide{width:82%;margin-inline-end:-9px}
 .agenda .slide img{width:100%;max-height:clamp(100px,100dvh - 644px,205px)}
-.student .agenda .offer .action{
-  min-height:42px;width:auto;min-width:114px;margin-block:0;margin-inline:0 11px;
-  padding:9px 28px;font:400 16px/1.3 'Helvetica Neue',system-ui,sans-serif
-}
-.student .agenda .offer[data-ready=true] .action{width:81%;margin-inline-end:-4px;padding-inline:10px}
 @media(min-height:716px){
   .agenda [data-day="19"]{padding-top:7px}
   .agenda [data-day="19"] .subject,.agenda [data-day="19"] .chevron{margin-bottom:10px}
   .agenda [data-day="19"] .offer{margin-top:15px}
   .agenda [data-day="26"]{padding-top:10px}
 }
-.agenda>.action{margin-block:10px}
 .agenda .explanation{margin-top:36px;color:var(--muted)}
-.schedule .back{font-size:22px;min-height:44px;gap:10px;margin-inline-start:-8px}
+.schedule .back{font-size:22px;min-height:var(--tap);gap:10px;margin-inline-start:-8px}
 .schedule .preview{padding-bottom:33px}
 .schedule .preview h1{margin-block:clamp(18px,6dvh,47px) 27px}
 .schedule .preview h2{font-size:clamp(19px,5.65vw,22px)}
 .schedule .preview img{width:100%;max-height:24dvh;margin-block:18px clamp(20px,6dvh,47px)}
 .schedule .preview .explanation{margin-bottom:24px}
-.schedule .preview .action{margin-top:auto}
 @media(max-height:715px){
   .agenda .exam-date,.agenda .exam-date:first-of-type{padding-block:8px}
   .agenda .date-line{min-height:60px}
@@ -65,37 +58,59 @@
 .agenda .course-list{margin-top:28px}
 .agenda .course-list h2{margin-bottom:12px}
 .agenda .course-list button{width:100%;display:flex;align-items:center;justify-content:space-between;
-  gap:12px;padding-block:14px;border-top:1px solid var(--line);text-align:start;font:400 17px/1.3 'Helvetica Neue',system-ui,sans-serif}
+  gap:12px;padding-block:14px;border-top:1px solid var(--line);text-align:start;font:var(--ui-body)}
 .agenda .course-list small{display:block;color:var(--muted);font-size:14px;margin-top:3px}
-.schedule-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.schedule-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--action-gap)}
 .schedule-bar h1{min-width:0}
 .schedule-bar .subject-heading-control{display:block}
 .schedule-bar .subject-picker{
-  display:block;max-width:100%;min-height:44px;padding:0;background:transparent;
+  display:block;max-width:100%;min-height:var(--tap);padding:0;background:transparent;
   font:inherit;color:inherit;text-align:start
 }
 .schedule-bar .subject-picker>span{display:flex;align-items:center;gap:7px}
-.schedule-bar bdi{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.schedule-bar .subject-picker>span>bdi,.schedule-bar .single-bank{
+  display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance
+}
 .schedule-bar .subject-picker svg{width:18px;height:18px;flex:none}
-.schedule-tools{display:flex;flex:none}
-.schedule-settings,.schedule-language{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;color:inherit;background:transparent;border-radius:50%}
+.schedule-tools{display:flex;flex:none;margin-inline-end:-10px}
+.schedule-settings,.schedule-language{display:grid;place-items:center;flex:none;width:var(--tap);height:var(--tap);padding:0;color:inherit;background:transparent;border-radius:50%}
 .schedule-tools>button:focus-visible{outline:2px solid var(--pencil)}
 .chat-settings{
   position:fixed;inset:0;margin:auto;padding:0;width:min(380px,calc(100% - 32px));
   border:1px solid var(--line);border-radius:var(--card-radius);corner-shape:var(--corner-shape);
-  background:var(--surface);color:var(--ink);box-shadow:var(--card-shadow);font:400 17px/1.4 system-ui
+  background:var(--surface);color:var(--ink);box-shadow:var(--card-shadow);font:400 17px/1.4 var(--ui)
 }
-.chat-settings::backdrop{background:rgb(0 0 0 / .44)}
+.chat-settings::backdrop{background:var(--scrim)}
 .chat-settings>div{padding:18px 22px 22px}
 .chat-settings .settings-title,.chat-settings footer,.chat-settings .settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .chat-settings .settings-title{margin-bottom:14px}
 .chat-settings .settings-title h2{margin:0;font:700 24px/1.15 var(--book)}
-.chat-settings button{min-height:44px}
-.chat-settings .settings-title button{display:grid;place-items:center;flex:none;width:44px;border-radius:50%;margin-inline-end:-10px}
+.chat-settings button{min-height:var(--tap)}
+.chat-settings .settings-title button{display:grid;place-items:center;flex:none;width:var(--tap);border-radius:50%;margin-inline-end:-10px}
 .chat-settings .settings-row{border-top:1px solid var(--line);padding-top:12px;width:100%;text-align:start}
 .chat-settings .settings-row:dir(rtl) svg{transform:scaleX(-1)}
 .chat-settings footer{margin-top:22px}
-.chat-settings footer button{flex:1;background:var(--wash);border-radius:var(--corner-control);corner-shape:var(--corner-shape);padding:8px}
-.chat-settings footer .reset-chat{background:light-dark(#b42520,#9f251f);color:#fff}
 .chat-settings button:disabled{opacity:.45}
 .chat-settings button:active{opacity:.65}
+
+.academic .schedule-bar{align-items:center}
+.academic .group-name{align-self:flex-start;color:var(--muted);font:500 16px/1.35 var(--ui);margin:8px 0 24px}
+.academic button.group-name{display:flex;align-items:center;gap:6px;min-height:var(--tap);margin:0 0 12px}
+.group-search{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
+.student .group-search .composer{
+  margin:0;padding-inline-start:18px;border-radius:var(--pill);background:var(--wash)
+}
+.student .group-search .composer:focus-within{box-shadow:inset 0 0 0 1px var(--muted)}
+.group-search .composer button:disabled{opacity:.55}
+.group-search .matches{box-shadow:none}
+.group-search p,.group-search .group-cancel{color:var(--muted);font:400 16px/1.4 var(--ui);text-align:center}
+.group-search .group-cancel{min-height:var(--tap)}
+.group-search:has(.matches) .envelope svg{max-height:20dvh}
+@media(max-height:520px){.group-search .envelope{display:none}}
+.academic .exams{display:grid;flex:1}
+.academic .exams section{display:grid;align-items:center;padding-block:clamp(15px,3dvh,30px);border-top:1px solid var(--line);grid-template-columns:clamp(54px,16vw,84px) minmax(0,1fr);gap:clamp(12px,4vw,25px)}
+.academic .exams time{display:grid;justify-items:center;font:500 16px/1.3 var(--ui)}
+.academic .exams strong{font:700 clamp(38px,11vw,56px)/1 var(--book);font-variant-numeric:tabular-nums}
+.academic .exams h2{font-size:clamp(18px,5.25vw,25px);text-wrap:balance;overflow-wrap:anywhere;margin-bottom:5px}
+.academic .exams p{font-size:clamp(15px,4vw,18px);color:var(--muted)}
+.academic .exams .countdown{color:inherit;font-weight:600;margin-top:3px}

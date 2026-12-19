@@ -1,31 +1,11 @@
-:root[data-student] {
-  --section-paper-light:#fbf9f3;
-  --section-paper-dark:#191917;
-  --paper:light-dark(var(--section-paper-light),var(--section-paper-dark));
-  --ink:light-dark(#101010,#faf9f5);
-  --muted:light-dark(#70706e,#b6b4af);
-  --surface:light-dark(#fff,#242321);
-  --wash:light-dark(#efeeeb,#353431);
-  --line:light-dark(#e3e2de,#454440);
-  --leaf:var(--ink);
-  --on-leaf:var(--surface);
-  --pencil:#ff6900;
-  --book:Georgia,'Noto Serif',serif;
-  --card-shadow:0 2px 4px -1px #301d1012,0 7px 18px -6px #301d101a;
-  --card-radius:clamp(var(--corner-panel),6.4vw,var(--corner-surface));
-  --pill:999px;
-  --press-ease:cubic-bezier(.23,1,.32,1);
-  overflow:hidden;
-}
+:root[data-student]{overflow:hidden}
 .student {
+  --page-top:14px;
   --nav-gap:15px;
   --nav-height:68px;
   --book-size:56px;
   --book-gap:10px;
-  --rail-inset:clamp(16px,4vw,24px);
-  --card-inset:calc(var(--rail-inset) - 5px);
-  --pad:clamp(18px,5.65vw,30px);
-  position:relative;margin:auto;width:min(100%,620px);
+  position:relative;margin:auto;width:var(--reader-width);
   --view-height:calc(100dvh - var(--keyboard-gap,0px));
   --safe-bottom:max(14px,env(safe-area-inset-bottom));
   --composer-growth:0px;
@@ -33,14 +13,14 @@
   height:var(--view-height);
   padding-block:env(safe-area-inset-top) var(--safe-bottom);
   display:grid;grid-template: minmax(0,1fr) var(--nav-height) / minmax(0,1fr);row-gap:var(--nav-gap);
-  color:var(--ink);background:var(--paper);font:400 17px/1.3 'Helvetica Neue',system-ui,sans-serif;
+  color:var(--ink);background:var(--paper);font:var(--ui-body);
   -webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;
 }
 .student[data-welcome]{
   --dock-y:calc((var(--nav-height) + env(safe-area-inset-top) + var(--safe-bottom) + var(--composer-growth) - var(--view-height)) / 2);
 }
 .student .reader-nav,.student .dock{translate:0 var(--dock-y)}
-.student :is(button,input):focus-visible {outline:2px solid var(--pencil);outline-offset:2px}
+.student :is(button,input):focus-visible{outline:2px solid var(--topic-accent,var(--pencil));outline-offset:2px}
 .student [hidden]{display:none!important}
 .reader-nav{
   position:relative;isolation:isolate;flex:none;
@@ -59,7 +39,8 @@
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;
 }
 .reader-nav .fd-gtab-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;height:100%}
-.reader-nav [data-highlight] path:first-child,.reader-nav button:not([data-highlight]) path:last-child{opacity:0}
+.reader-nav button{--icon-fill:transparent;--icon-detail:currentColor}
+.reader-nav button[data-highlight]{--icon-fill:currentColor;--icon-detail:var(--surface)}
 .reader-nav .tab-lens{
   position:absolute;left:0;top:0;height:100%;width:calc(100% / 3);pointer-events:none;z-index:-1;
 }
@@ -71,22 +52,22 @@
 .reader-nav[data-holding] .tab-lens::before{
   box-shadow:inset 0 0 0 1px #fff3,0 3px 12px #0002;
 }
-.student[data-compact] .reader-nav{pointer-events:none}
-.student[data-compact] .reader-nav::before,.student[data-compact] .tab-lens::before{
+.student:not([data-deck])[data-compact] .reader-nav{pointer-events:none}
+.student:not([data-deck])[data-compact] .reader-nav::before,.student:not([data-deck])[data-compact] .tab-lens::before{
   background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);
 }
-.student[data-compact] .reader-nav::before{
+.student:not([data-deck])[data-compact] .reader-nav::before{
   border-radius:calc(var(--book-size) / 2);
   background:color-mix(in srgb,var(--surface) 72%,var(--paper));
 }
-.student[data-compact] .reader-nav button:first-of-type{pointer-events:auto}
-.reader-nav button:first-of-type{
+.student:not([data-deck])[data-compact] .reader-nav button:first-of-type{pointer-events:auto}
+.student:not([data-deck]) .reader-nav button:first-of-type{
   position:relative;justify-self:start;inset-inline-start:calc(-4px * var(--fold));
   width:calc(100% - (100% - var(--book-size)) * var(--fold));
 }
-.reader-nav button:first-of-type>svg{translate:0 calc(9px * var(--fold))}
-.reader-nav button:first-of-type>span{opacity:clamp(0,1 - 2 * var(--fold),1)}
-.reader-nav button:not(:first-of-type){
+.student:not([data-deck]) .reader-nav button:first-of-type>svg{translate:0 calc(9px * var(--fold))}
+.student:not([data-deck]) .reader-nav button:first-of-type>span{opacity:clamp(0,1 - 2 * var(--fold),1)}
+.student:not([data-deck]) .reader-nav button:not(:first-of-type){
   opacity:calc(var(--tone,1) * clamp(0,1 - 1.8 * var(--fold),1));
   transform:translateY(calc(9px * var(--fold)));
 }
@@ -97,29 +78,46 @@
 .reader-nav button:not([data-highlight]){--tone:.63}
 .reader-nav button:first-of-type{opacity:var(--tone,1)}
 .reader-nav svg{display:block;width:26px;height:26px}
-.student[data-compact] .reader-nav button:first-of-type>svg{transform:scale(1.08)}
+.student:not([data-deck])[data-compact] .reader-nav button:first-of-type>svg{transform:scale(1.08)}
 @media(prefers-reduced-motion:no-preference){
   .reader-nav::before,.reader-nav .tab-lens::before{transition:background-color 320ms,box-shadow 260ms}
   .reader-nav button>svg{transition:transform 150ms var(--press-ease)}
-  .reader-nav button path{transition:opacity 180ms}
+  .reader-nav button :is(path,rect){transition:fill 180ms,stroke 180ms}
   .reader-nav[data-holding] button[data-highlight]>svg{transform:scale(1.09)}
 }
 .student .turns,.student .pages{grid-area:1/1}
 .student .pages {
-  flex:1;min-height:0;padding:14px var(--card-inset) calc(var(--nav-gap) - 2px);
-  margin-bottom:calc(-1 * var(--nav-gap));overflow:auto;
+  --page-bottom:calc(var(--clearance) + 8px);
+  flex:1;min-height:0;padding:var(--page-top) calc((100% - var(--reader-width)) / 2 + var(--card-inset)) 0;
+  overflow:auto;
   scrollbar-width:none;overscroll-behavior:contain;
-}
-.student .pages::-webkit-scrollbar{display:none}
-.student .pages.schedule{
-  --underlay:var(--nav-height);
-  --clearance:calc(var(--nav-height) + var(--nav-gap));
+  --clearance:calc(var(--nav-height) + var(--nav-gap) + var(--safe-bottom));
   margin-bottom:calc(-1 * var(--clearance));
-  padding-bottom:var(--clearance);
+  padding-bottom:var(--page-bottom);
   scroll-padding-bottom:var(--clearance);
 }
-.student .pages>.reader-card{min-height:100%;display:flex;flex-direction:column}
-.student .pages .action{width:min(100%,296px);margin-inline:auto}
+.student .pages::-webkit-scrollbar{display:none}
+.student :is(.study-heading span,.exam h1,.duration,.exam .ticket-heading span,.agenda .exam-date h2,.course-list small,.chat-settings button,.chat-settings h2){
+  text-transform:lowercase;
+}
+/* Limit the reading measure inside each page. The moving track gets the entire viewport. */
+.card-window{
+  grid-area:1/1/-1/-1;min-width:0;min-height:0;width:100vw;justify-self:center;overflow:clip;
+  margin-bottom:calc(-1 * var(--safe-bottom));
+  --fade-height:calc(var(--nav-height) + var(--safe-bottom) + var(--nav-gap));
+  mask-image:linear-gradient(to bottom,#000 calc(100% - var(--fade-height)),
+    rgba(0,0,0,.92) calc(100% - var(--fade-height) * .68),
+    rgba(0,0,0,.66) calc(100% - var(--fade-height) * .32),rgba(0,0,0,.36));
+}
+.card-track{display:flex;height:100%}
+.study-stack{
+  display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);flex:0 0 100%;min-width:0;
+  position:relative;isolation:isolate;
+}
+.student .card-track>.pages,.student .study-stack>.pages{
+  flex:0 0 100%;min-width:0;margin-bottom:0;touch-action:pan-y pinch-zoom;
+}
+.student .pages>.reader-card{transform-origin:50% 0;min-height:100%;display:flex;flex-direction:column}
 @media(max-height:580px){
   .student{--nav-gap:10px;--nav-height:62px;--safe-bottom:max(8px,env(safe-area-inset-bottom))}
   .student .reader-nav svg{width:25px;height:25px}
@@ -142,7 +140,7 @@
   container-type:size;
   overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:none;
 }
-.student .turns,.student .schedule {
+.student .turns {
   mask-image:linear-gradient(to bottom,
     black calc(100% - var(--underlay) - 42px),
     rgb(0 0 0 / .93) calc(100% - var(--underlay) - 20px),
@@ -172,16 +170,8 @@
   background:var(--surface);padding:12px;border-radius:var(--card-radius);
   corner-shape:var(--corner-shape);box-shadow:var(--card-shadow)
 }
-.reader-card{
-  min-width:0;overflow-wrap:anywhere;
-  background:var(--surface);border-radius:var(--card-radius);corner-shape:var(--corner-shape);
-  box-shadow:var(--card-shadow);padding:var(--pad);
-  font-family:var(--book);
-}
-.reader-card h1,.reader-card h2 {font:700 clamp(26px,8.46vw,33px)/1.1 var(--book);text-wrap:pretty}
-.reader-card h2{font-size:clamp(22px,6.65vw,26px)}
 .student .reply-card h2{margin:0 0 18px}
-.student .review-answer{font:400 19px/1.45 var(--book);white-space:pre-wrap}
+.student .review-answer{font:var(--reader-text);white-space:pre-wrap}
 .student .joint-figure{max-width:100%}
 .student .joint-figure text{font-family:var(--book)}
 .student .joint-figure svg {filter:saturate(.75)}
@@ -189,14 +179,6 @@
 .student .turn .explanation{line-height:1.45}
 .student .turn .review-answer{line-height:1.55}
 .student .ink-drawing {display:block;max-width:100%;height:auto;object-fit:contain;margin-inline:auto;mix-blend-mode:multiply}
-.student .reader-card{isolation:isolate}
-.student .action{
-  display:flex;align-items:center;justify-content:center;min-height:54px;max-width:100%;padding:10px 20px;
-  background:var(--ink);color:var(--surface);border-radius:var(--pill);
-  font:600 20px/1.25 'Helvetica Neue',system-ui,sans-serif;text-align:center
-}
-.student .secondary{background:var(--wash);color:var(--ink);font-weight:400}
-.student .action:disabled{opacity:.55;cursor:default}
 .student .reply-card[data-lesson=recall] h2{margin-bottom:12px;font-size:clamp(26px,8.2vw,32px);max-width:18ch}
 .reply-card .recall {max-height:clamp(155px,100cqh - 279px,315px);margin-block:12px 40px}
 .reply-card .action {width:calc(100% + 14px);max-width:none;margin-inline:-7px;min-height:52px;font-size:19px}
@@ -208,7 +190,7 @@
   padding-block:31px;
 }
 .student .breath-drawing canvas{width:min(100%,var(--drawing-size) * 320 / 334)}
-.student .breath-figure,.student .forearm{font:400 16px/1.25 'Helvetica Neue',system-ui,sans-serif}
+.student .breath-figure,.student .forearm{font:400 16px/1.25 var(--ui)}
 .student .turn :is(.breath-figure,.forearm) .explanation{min-height:4.35em}
 .student .forearm .plate {flex-basis:var(--drawing-size)}
 .student .forearm .scale {margin:14px 0 16px}
@@ -225,8 +207,8 @@
   box-shadow:var(--card-shadow);display:grid;padding:5px;max-height:30dvh;overflow:auto;overscroll-behavior:contain
 }
 .student .matches button {
-  min-height:44px;height:auto;justify-content:start;text-align:start;white-space:normal;
-  padding:10px 12px;font:400 16px/1.35 'Helvetica Neue',system-ui,sans-serif;
+  min-height:var(--tap);height:auto;justify-content:start;text-align:start;white-space:normal;
+  padding:10px 12px;font:400 16px/1.35 var(--ui);
   border-radius:var(--corner-control);corner-shape:var(--corner-shape)
 }
 .student .matches button:focus-visible {outline-offset:-2px}
@@ -236,13 +218,13 @@
 }
 .student:has(.composer textarea:focus) .reader-nav::before{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 38%,var(--line))}
 .student .composer textarea {
-  flex:1;min-width:0;min-height:44px;max-height:clamp(68px,calc(var(--view-height) * .24),140px);
+  flex:1;min-width:0;min-height:var(--tap);max-height:clamp(68px,calc(var(--view-height) * .24),140px);
   padding:10px 0;outline:none;resize:none;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;
-  background:none;color:var(--ink);font:400 17px/24px 'Helvetica Neue',system-ui,sans-serif;caret-color:var(--pencil)
+  background:none;color:var(--ink);font:400 17px/24px var(--ui);caret-color:var(--pencil)
 }
 .student .composer textarea::placeholder{color:var(--muted)}
 .student .composer > button[type=submit]{
-  width:44px;height:44px;flex:none;border-radius:50%;padding:0;background:var(--ink);color:var(--surface);
+  width:var(--tap);height:var(--tap);flex:none;border-radius:50%;padding:0;background:var(--ink);color:var(--surface);
   box-shadow:none
 }
 .student .composer > button[type=submit] svg{width:21px;height:21px}
@@ -262,11 +244,6 @@
   .student .composer>button svg{transition:scale .18s var(--press-ease)}
   .student .dock[data-empty=true] .composer>button svg{scale:.86}
 }
-.student .subject-menu {
-  --picker-surface:var(--surface);--picker-ink:var(--ink);--picker-muted:var(--muted);
-  --picker-fill:var(--wash);--picker-accent:var(--ink);
-  border-color:var(--line);font-family:'Helvetica Neue',system-ui,sans-serif;
-}
 @media(max-width:359px){
   .student .composer{gap:4px;margin-inline-start:calc(var(--book-size) + var(--book-gap) + 12px)}
   .reader-nav button{font-size:12px}
@@ -282,18 +259,40 @@
   .student .reply-card .recall{margin-block:8px 16px;max-height:clamp(130px,100cqh - 256px,260px)}
 }
 @media(prefers-color-scheme:dark){
-  :root[data-student]{--card-shadow:inset 0 1px 0 #ffffff0b,0 8px 20px -8px #0006}
   .student .ink-drawing{mix-blend-mode:screen;filter:invert(1) hue-rotate(180deg) saturate(1.25)}
 }
 @media(prefers-reduced-motion:no-preference){
-  .student :is(.action,.subject-picker,.composer>button,.matches button,.month button,.back,.date-line,.slide,.ticket li button){
+  .student :is(.draw-ticket,.subject-picker,.composer>button,.matches button,.month button,.back,.date-line,.slide,.ticket li button){
     transition:transform 100ms var(--press-ease)
   }
-  .student :is(.action,.subject-picker,.composer>button,.matches button,.month button,.back,.date-line,.slide,.ticket li button):enabled:active:not(:focus-visible),
-  .student .draw-ticket:active:not(:focus-visible) .action {
+  .student .draw-ticket:has(.action:active:not(:focus-visible)),
+  .student :is(.subject-picker,.composer>button,.matches button,.month button,.back,.date-line,.slide,.ticket li button):enabled:active:not(:focus-visible) {
     transform:scale(.97);transition-duration:150ms
   }
 }
 @media(hover:hover) and (pointer:fine){
   .student .matches button:hover{background:var(--wash)}
+}
+
+/* One left-aligned active icon when the reader is in use. The full touch
+   track stays in place for a continuous press and slide gesture. */
+.student[data-deck] .reader-nav::before{
+  left:0;right:calc((100% - var(--book-size)) * var(--fold));
+  box-shadow:0 2px 5px light-dark(#291f1414,#0004),0 8px 24px -4px light-dark(#291f1430,#0008),
+    inset 0 1px 0 light-dark(#ffffffa6,#ffffff10);
+}
+.student[data-deck] .tab-lens,.student[data-deck] .reader-nav button[aria-selected=true]{
+  /* The track starts 4px inside the rail. Move each physical slot to the same circle. */
+  translate:calc((var(--book-size) / 2 - 4px - (var(--slot) + .5) * 100%) * var(--fold)) 0;
+}
+.student[data-deck] .tab-lens::before{
+  inset-inline-start:calc((100% - var(--book-size)) / 2 * var(--fold));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) calc(100% * var(--fold)),transparent);
+}
+.student[data-deck] .reader-nav button>span{opacity:clamp(0,1 - 2 * var(--fold),1)}
+.student[data-deck] .reader-nav button>svg{translate:0 calc(9px * var(--fold))}
+.student[data-deck] .reader-nav button[aria-selected=false]{opacity:calc(var(--tone,1) * clamp(0,1 - 2 * var(--fold),1))}
+.student[data-deck][data-compact] .reader-nav{pointer-events:none}
+.student[data-deck][data-compact] .reader-nav button[aria-selected=true]{
+  pointer-events:auto;clip-path:circle(calc(var(--book-size) / 2));
 }

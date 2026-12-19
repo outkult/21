@@ -1,3 +1,4 @@
+import ReaderCard from '../ReaderCard'
 import React,{useState} from 'react'
 import IllustratedAnswer from '../expert/IllustratedAnswer'
 import './iteration.css'
@@ -36,7 +37,7 @@ export function FollowupCard({row,lang,number,onBack,onSave,section,verdictLabel
   return <section className="iteration" dir={lang==='ar'?'rtl':'ltr'}>
     <header className="iteration-head"><button disabled={saving} className="iteration-back" onClick={onBack}>‹ {t[0]}</button>
       {error && <span role="alert">{error}</span>}</header>
-    <article className="revision-paper">
+    <ReaderCard variant="revision">
       <div className="revision-heading"><small>{section} · {number} · <bdi>{row.id}</bdi></small><h1>{row.question[lang]}</h1></div>
       <div className="revision-body">
         {row.originalReview.comment && <><h2>{t[1]}{verdictLabel && ' · '+verdictLabel}</h2><blockquote dir="auto">{row.originalReview.comment}</blockquote></>}
@@ -46,7 +47,7 @@ export function FollowupCard({row,lang,number,onBack,onSave,section,verdictLabel
           ? <IllustratedAnswer card={{id:row.id,a:row.original}} lang={lang}/>
           : <Highlighted row={row} lang={lang}/>}</div>
       </div>
-    </article>
+    </ReaderCard>
     <div className="revision-actions"><button disabled={saving} aria-label={t[5]} onClick={()=>save('ok')}>{editing?'✓':'✓ '+t[5]}</button>
       {editing ? <form onSubmit={e=>{e.preventDefault();save('fix')}}><textarea autoFocus aria-label={t[6]} placeholder={t[6]} maxLength={2000} value={note} onChange={e=>setNote(e.target.value)}/>
         <button type="button" disabled={saving} onClick={()=>setEditing(false)}>{t[8]}</button><button disabled={saving||!note.trim()}>{t[7]}</button>

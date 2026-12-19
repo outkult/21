@@ -1,9 +1,12 @@
-import {useLayoutEffect,useRef,useState} from 'react'
+import {createContext,useContext,useLayoutEffect,useRef,useState} from 'react'
 import {useReducedMotion} from 'motion/react'
+
+export const Paged=createContext(false)
 
 // Keep the outgoing panel in its grid cell just long enough to recede.
 // Activity (focus, timers, canvas work) still belongs to the selected tab.
 export default function useScreen(ref,active,step){
+  const paged=useContext(Paged)
   const [present,setPresent]=useState(active)
   const reduced=useReducedMotion()
   const last=useRef(false)
@@ -14,17 +17,21 @@ export default function useScreen(ref,active,step){
     if(!active && !last.current){setPresent(false);return}
     const previous=last.current
     last.current=active
+    // The pager owns tab travel. Only animate a new round within a visible page.
+    if(paged && (!active || !previous))return
     const layer=panel.matches('.chat')?panel.querySelector('.turns'):panel
     if(reduced || !layer?.animate){
-      setPresent(active)
+      if(!paged)setPresent(active)
       return
     }
     const incoming=active && !previous
-    const target=incoming || !active ? layer : layer.querySelector('.reader-card')??layer
-    if(active)setPresent(true)
-    const from={opacity:0,transform:'translateY(30px) scale(.97)'}
+    // Keep the viewport fixed. A returning card can extend above its visible area.
+    const target=layer.querySelector(':scope > .reader-card')??layer
+    const scrolled=incoming && layer.scrollTop>0
+    if(active&&!paged)setPresent(true)
+    const from={opacity:0,transform:scrolled?'scaleX(.97)':'translateY(30px) scale(.97)'}
     const rest={opacity:1,transform:'none'}
-    const away={opacity:0,transform:'translateY(-10px) scale(.98)'}
+    const away={opacity:0,transform:layer.scrollTop>0?'scaleX(.98)':'translateY(-10px) scale(.98)'}
     const animation=target.animate(active?[from,rest]:[rest,away],{
       duration:active?480:145,
       delay:incoming && previous===false ? 85 : 0,
@@ -39,6 +46,6 @@ export default function useScreen(ref,active,step){
       animation.onfinish=null
       animation.cancel()
     }
-  },[ref,active,visibleStep,reduced])
-  return {ref,hidden:!active&&!present,inert:!active}
+  },[ref,active,visibleStep,reduced,paged])
+  return {ref,hidden:!paged&&!active&&!present,inert:!active,'aria-hidden':!active||undefined}
 }

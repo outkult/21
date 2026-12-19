@@ -19,3 +19,10 @@ export function dragOffset({rect,start,slot,compact},x){
   if(sign*(x-middle)>=0)return sign+(x-middle)/width
   return sign*(x-start)/(middle-start)
 }
+
+// Match the reader's card travel and flick threshold. Move one tab per release.
+export function swipeTab(tab,dx,width,velocity,rtl){
+  if(Math.abs(dx)<=Math.min(76,width*.16) &&
+     !(Math.abs(dx)>24 && Math.sign(dx)*velocity>500))return tab
+  return Math.max(0,Math.min(2,tab+Math.sign(dx)*(rtl?1:-1)))
+}

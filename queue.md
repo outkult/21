@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex · 2026-12-19 · Open Student by default, group cards by topic, restore reading position and keep Expert settings per tab. Update exams, schedules and card gestures.
+
 - Codex · 2026-12-13 · Deploy Pages on main pushes after tests and build checks. Keep manual dispatch with revision validation.
 
 - Codex · 2026-12-13 · Use `key` for the shared sign-in field. Verified the local label and 82 client tests.

@@ -1,8 +1,12 @@
-import {restorePosition,rememberPosition,trackScroll} from '../../shared/resume.js'
+import ReaderCard,{ReaderScreen} from '../ReaderCard'
+import CardActions,{CardButton} from '../CardActions'
+import {AccessMessage} from '../Access'
+import CardStack,{CardDeck,useDeckMotion,useReducedMotion} from '../CardStack'
+import {restorePosition,rememberPosition,keepTabPosition,trackScroll} from '../../shared/resume.js'
 import Globe from '../Globe'
 import {applyLanguage, isRTL, languageNames} from './languages'
 import React,{useCallback,useMemo,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react'
-import {AnimatePresence,motion,animate,useMotionValue,useTransform,useIsPresent} from 'motion/react'
+import {AnimatePresence,motion,useIsPresent} from 'motion/react'
 import {flushSync} from 'react-dom'
 const {FollowupCard,labels:roundLabels}=import.meta.env.VITE_READER_API_ORIGIN
   ? {} : await import('../iteration/FollowupCard')
@@ -10,15 +14,11 @@ import Subjects,{SubjectChevron} from './Subjects'
 import {Reader,root} from '../main'
 import {translations} from '../../../assets/session'
 import HeaderStatus from '../HeaderStatus'
-import SmoothButton from '../smoothui/SmoothButton'
 import {offlineStore} from '../../shared/offline.js'
-import {rememberExpertMode} from './mode.js'
+import {rememberExpertMode,reviewTab,setReviewTab} from './mode.js'
 import {clearExpertKey,expertDevice,saveExpertKey} from './device'
 import {openExpertReview} from './entry'
-import {reviewSession} from './session'
-import {motionBudget,retainedFaces} from './motion-budget'
-import {panOrigin,panPose,touchReleaseSpeed} from './pan.js'
-import {wheelGesture} from './wheel'
+import {reviewSession,studentSession} from './session'
 import '../style.css'
 import '../../../assets/viewport.js'
 import IllustratedAnswer from './IllustratedAnswer'
@@ -26,14 +26,6 @@ import {CardGlossary, plainEnglish, termText} from './Terms'
 import {keepCountsTogether} from './counts.js'
 import './review.css'
 
-const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
-function subscribeMotionPreference(notify){
-  motionPreference.addEventListener('change',notify)
-  return ()=>motionPreference.removeEventListener('change',notify)
-}
-function useReducedMotion(){
-  return useSyncExternalStore(subscribeMotionPreference,()=>motionPreference.matches)
-}
 const copy={
   ru:{sticker:{ok:'одобрено',fix:'правка'},question:'вопрос',unread:'не прочитано',answer:'ответ',list:'все вопросы',ok:'все верно',fix:'нужна правка',pending:'без оценки',done:'проверено',comment:'комментарий',save:'сохранить',prev:'назад',next:'далее',locked:'доступ закрыт',network:'не удалось связаться с сервером',retry:'повторить',conflict:'отзыв изменен на другом устройстве',remote:'принять сохраненный отзыв',mine:'сохранить мой комментарий',sections:['Общие вопросы','Опорно-двигательный аппарат','Внутренние органы','Эндокринная и иммунная системы','Сердечно-сосудистая система','Нервная система и органы чувств']},
   en:{sticker:{ok:'approved',fix:'revision'},question:'question',unread:'unread',answer:'answer',list:'all questions',ok:'correct',fix:'needs revision',pending:'unreviewed',done:'reviewed',comment:'comment',save:'save',prev:'previous',next:'next',locked:'access closed',network:'could not reach the server',retry:'retry',conflict:'feedback changed on another device',remote:'use saved feedback',mine:'save my comment',sections:['General','Locomotor system','Internal organs','Endocrine and immune systems','Cardiovascular system','Nervous system and senses']},
@@ -49,15 +41,6 @@ const CardText=React.memo(function CardText({card,lang,label}){
   </CardGlossary>
 },(a,b)=>a.lang===b.lang && a.label===b.label && a.card.id===b.card.id &&
   a.card.q===b.card.q && a.card.a===b.card.a && a.card.terms===b.card.terms)
-const touchSpring={type:'spring',stiffness:320,damping:36,mass:1,restDelta:.5}
-const lightSlide={duration:.64,ease:[.22,.61,.3,1]}
-const deckSpring={type:'spring',stiffness:68,damping:17,mass:1.16,restDelta:.15}
-const cardTransition={...deckSpring,rotate:{...deckSpring,restDelta:.002,restSpeed:.02}}
-function cardPose(index,front,direction){
-  if(index<front) return {x:-direction*(window.innerWidth+64),y:0,rotate:-direction*.85}
-  if(index>front) return {x:0,y:5,rotate:0}
-  return {x:0,y:0,rotate:0}
-}
 function ReviewStage({children,reduced,bounds,direction}){
   const present=useIsPresent()
   const box=bounds.current
@@ -131,290 +114,18 @@ function CardSticker({card,lang}){
     <span className="sticker-label">{label}</span>
   </span></div>
 }
-function ReviewCard({item,section,front,onHeight,onPark,lang,label,reduced,drag}){
-  const element=useRef(null)
-  const active=item.index===front
-  const present=useIsPresent()
-  const {direction}=drag
-  const initialPose=item.entryPose ?? cardPose(item.index,item.from,direction)
-  const x=useMotionValue(reduced ? 0 : initialPose.x)
-  const pointer=useRef(null)
-  const poseDirection=useRef(direction)
-  useLayoutEffect(()=>{
-    if(!active || !drag.previewing) return
-    const reveal=distance=>{
-      const fraction=Math.min(1,Math.max(0,(Math.abs(distance)-12)/84))
-      drag.previewOpacity.set(fraction*fraction*(3-2*fraction))
-    }
-    reveal(x.get())
-    return x.on('change',reveal)
-  },[active,x,drag.previewing,drag.previewOpacity])
-  const releaseSpeed=useRef(null)
-  function resetDrag(speed=null){
-    pointer.current=null
-    if(reduced)return
-    const release=drag.light ? lightSlide : deckSpring
-    const frontRelease=speed===null ? release : {...touchSpring,velocity:speed*direction}
-    if(drag.backTravel.get()>0){
-      const backRelease=speed===null ? release : {...touchSpring,velocity:speed}
-      animate(drag.backTravel,0,{...backRelease,onComplete:()=>drag.preview(0)})
-      animate(x,0,frontRelease)
-    }else animate(x,0,{...frontRelease,onComplete:()=>drag.preview(0)})
-  }
-  function beginPan(){
-    drag.beginMotion()
-    const time=performance.now()
-    const width=element.current.offsetWidth
-    return {width,threshold:Math.min(76,width*.16),origin:0,
-      time,lastMove:time,dx:0,moved:false}
-  }
-  function pan(g,physicalDx){
-    const dx=physicalDx*direction
-    const now=performance.now()
-    if(g.touch && now-g.sampleTime>=40){
-      g.sampleX=g.dx
-      g.sampleTime=g.lastMove
-    }
-    g.dx=dx
-    g.lastMove=now
-    if(!g.moved){
-      if(Math.abs(dx)<4) return
-      g.moved=true
-      x.stop()
-      drag.backTravel.stop()
-      g.origin=panOrigin(x.get()*direction,drag.backTravel.get(),drag.available)
-    }
-    if(reduced)return
-    const distance=g.origin+dx
-    const pose=panPose(distance,g.width,drag.available)
-    drag.backTravel.set(pose.back)
-    x.set(pose.front*direction)
-    drag.preview(Math.abs(distance)>3 ? pose.step : 0)
-  }
-  function endPan(g){
-    if(!g.moved) return
-    const dx=g.origin+g.dx, distance=Math.abs(dx)
-    const threshold=g.threshold
-    const speed=g.touch ? touchReleaseSpeed(g,performance.now()) : null
-    const flick=Math.abs(g.dx)>24 && (g.touch ? Math.sign(speed)===Math.sign(dx) && Math.abs(speed)>500 :
-      Math.abs(g.dx)/Math.max(1,g.lastMove-g.time)>.5)
-    const step=dx<0 ? 1 : -1
-    if(Math.sign(dx)===Math.sign(g.dx) && (distance>threshold || flick) &&
-       drag.commit(step,resetDrag,speed)){
-      if(step===1)releaseSpeed.current=speed
-      return
-    }
-    resetDrag(speed)
-  }
-  useLayoutEffect(()=>{
-    if(!active || !present) return
-    const node=element.current
-    const measure=()=>{
-      const frame=getComputedStyle(node.closest('article'))
-      onHeight(node.offsetHeight+parseFloat(frame.borderTopWidth)+parseFloat(frame.borderBottomWidth))
-    }
-    measure()
-    const observer=new ResizeObserver(measure)
-    observer.observe(node)
-    return ()=>observer.disconnect()
-  },[active,onHeight,present])
-  const pose=cardPose(item.index,front,direction)
-  const departing=item.index<front
-  useLayoutEffect(()=>{
-    // A drag can stop x between targets. Reacquire it on every role change,
-    // even when the front and parked poses both request zero.
-    if(reduced || !present)return
-    if(poseDirection.current!==direction){
-      poseDirection.current=direction
-      pointer.current=null
-      x.jump(pose.x)
-    }
-    const speed=releaseSpeed.current ?? (active ? item.entrySpeed : null)
-    releaseSpeed.current=null
-    const transition=speed!=null ? {...touchSpring,velocity:speed*direction} : drag.light ? lightSlide : deckSpring
-    // A spring can spend many frames settling beyond the viewport. Release
-    // the layer once even its tilted right edge and border are out of sight.
-    const node=element.current
-    const clearEdge=-(window.innerWidth+node.offsetWidth)/2-node.offsetHeight*.016-4
-    let unsubscribe
-    if(departing) unsubscribe=x.on('change',value=>{
-      if(value*direction>clearEdge)return
-      unsubscribe()
-      onPark(item.index,item.layer,false,true)
-    })
-    const travel=animate(x,pose.x,{
-      ...transition,
-      onComplete:()=>onPark(item.index,item.layer,active,departing),
-    })
-    return ()=>{unsubscribe?.();travel.stop()}
-  },[active,item.index,item.layer,departing,pose.x,direction,reduced,present,drag.light,x,onPark])
-  // The stationary stack owns pointer capture even while faces move through it.
-  useLayoutEffect(()=>{
-    if(!active || !present) return
-    const handlers={
-      id:item.card.id,disabled:drag.disabled || drag.pending(),
-      beginPan,pan,endPan,
-      down(event){
-        event.currentTarget.toggleAttribute('data-selecting',event.altKey || event.shiftKey)
-        if(event.shiftKey || drag.disabled || event.button!==0 || !event.isPrimary || event.altKey || drag.pending()) return
-        if(!event.target.closest('button,[role=button]')) event.currentTarget.setPointerCapture(event.pointerId)
-        drag.wheel.clear()
-        const g=beginPan()
-        pointer.current={id:event.pointerId,...g,touch:event.pointerType==='touch',sampleX:0,sampleTime:g.time,originX:event.clientX,originY:event.clientY}
-
-      },
-      move(event){
-        const g=pointer.current
-        if(!g || g.id!==event.pointerId) return
-        const dx=event.clientX-g.originX,dy=event.clientY-g.originY
-        if(!g.moved && Math.abs(dy)>=4 && Math.abs(dx)<Math.abs(dy)*1.4){
-          pointer.current=null
-          return
-        }
-        if(!g.moved && Math.abs(dx)>=4){
-          drag.heldPointer.current=event.pointerId
-          event.currentTarget.setPointerCapture(event.pointerId)
-        }
-        pan(g,dx)
-      },
-      up(event){
-        const g=pointer.current
-        if(!g || g.id!==event.pointerId) return
-        pointer.current=null
-        endPan(g)
-      },
-      cancel(){
-        if(pointer.current?.moved) resetDrag()
-        pointer.current=null
-      },
-    }
-    drag.handlers.current=handlers
-    return ()=>{if(drag.handlers.current===handlers) drag.handlers.current=null}
-  })
-  const Face=reduced ? 'article' : motion.article
-  const movement=reduced ? {} : {
-    initial:drag.light || item.from===item.index ? false : {y:initialPose.y,rotate:initialPose.rotate},
-    animate:{y:drag.light ? 0 : pose.y,rotate:drag.light ? 0 : pose.rotate},transition:cardTransition,
-  }
-  return <Face {...movement} className="study-card review-card" data-exam-section={section} data-behind={item.index>front || undefined}
-    inert={!active} aria-hidden={!active || undefined} style={reduced ? undefined : {zIndex:-item.index,x,'--preview-opacity':drag.previewing && item.index===front+1 ? drag.previewOpacity : undefined}}>
-    <div className="card-clip"><CardSticker card={item.card} lang={lang}/>
-    <div className="review-card-content" ref={element} data-previewing={drag.previewing && item.index===front+1 || undefined}>
-      <div className="card-translation"><CardText card={item.card} lang={lang} label={label}/></div>
-    </div></div>
-  </Face>
-}
-function CardStack({card,cards,index,onHeight,lang,label,reduced,disabled,move,light,beginMotion,direction}){
-  const [preview,setPreview]=useState(0)
-  const previewOpacity=useMotionValue(0)
-  const swipe=useRef(null)
-  const handlers=useRef(null)
-  const heldPointer=useRef(null)
-  const [wheel]=useState(()=>wheelGesture(()=>heldPointer.current===null ? handlers.current : null))
-  useEffect(()=>{
-    window.addEventListener('wheel',wheel.wheel,{passive:false})
-    return ()=>{window.removeEventListener('wheel',wheel.wheel);wheel.clear()}
-  },[wheel])
-  const stackNode=useRef(null)
-  const backTravel=useMotionValue(0)
-  const stackWidth=useMotionValue(0)
-  useLayoutEffect(()=>{
-    const node=stackNode.current
-    stackWidth.set(node.offsetWidth)
-    const observer=new ResizeObserver(([entry])=>{stackWidth.set(entry.contentRect.width)})
-    observer.observe(node)
-    return ()=>observer.disconnect()
-  },[stackWidth])
-  const returnPosition=distance=>{
-    const span=stackWidth.get()+8
-    const gutter=Math.max(0,(window.innerWidth-stackWidth.get())/2)
-    return direction*Math.min(0,(distance/span-1)*(span+gutter))
-  }
-  const backX=useTransform(()=>returnPosition(backTravel.get()))
-  const returning=preview===-1 && index>0
-  useLayoutEffect(()=>{backTravel.jump(0)},[index,backTravel])
-  useLayoutEffect(()=>{
-    wheel.clear()
-    heldPointer.current=null
-    backTravel.jump(0)
-    setPreview(0)
-  },[direction,wheel,backTravel])
-  const [stack,setStack]=useState(()=>({front:index,settled:true,turn:0,items:[{index,card,from:index,layer:0}]}))
-  if(stack.front!==index){
-    const step=swipe.current?.target===index ? swipe.current.step : 0
-    const entryPose=step===-1 ? {x:returnPosition(backTravel.get()),y:0,rotate:0} : undefined
-    const entrySpeed=step===-1 ? swipe.current.speed : null
-    swipe.current=null
-    setPreview(0)
-    const kept=reduced ? [] : retainedFaces(stack.items,index,light ? 2 : 5)
-    // Promote the mounted next face. Only a backward drag uses a separate
-    // incoming preview and needs to start a layer at its release position.
-    const turn=stack.turn+1
-    const returning=stack.items.find(item=>item.index===index)
-    const layer=step===-1 ? turn : (returning?.layer ?? (index===stack.front+1 ? 0 : turn))
-    setStack({front:index,settled:false,turn,items:[...kept,{index,card,layer,entryPose,entrySpeed,from:step ? index-1 : stack.front}]})
-  }
-  const park=useCallback((index,layer,wasActive,offscreen)=>{
-    setStack(current=>{
-      if(!current.items.some(item=>item.index===index && item.layer===layer)) return current
-      if(wasActive && index===current.front){
-        // The incoming face now covers every higher-index card. Until then
-        // their rendered answers are the visible backdrop during a reversal.
-        return {...current,settled:true,items:current.items.filter(item=>item.index<=index+1)}
-      }
-      if(!wasActive && !offscreen && index>current.front && current.items.some(item=>item.index>index)){
-        // This backing face reached the center while the user was still turning.
-        // Every deeper face is now covered, even if the front is moving again.
-        return {...current,items:current.items.filter(item=>item.index<=index)}
-      }
-      if(offscreen && index<current.front)
-        return {...current,items:current.items.filter(item=>item.index!==index)}
-      return current
-    })
-  },[])
-  const drag={
-    light,direction,beginMotion,disabled,handlers,wheel,backTravel,heldPointer,pending:()=>!!swipe.current,
-    available:step=>!!cards[index+step],
-    preview:setPreview,previewOpacity,
-    previewing:!!preview && !returning,
-    commit(step,reset,speed){
-      if(disabled || !cards[index+step]) return false
-      const request={step,target:index+step,speed}
-      swipe.current=request
-      const result=move(step,true)
-      if(!result){swipe.current=null;return false}
-      Promise.resolve(result).then(arrived=>{
-        if(swipe.current===request && !arrived){
-          swipe.current=null
-          reset()
-        }
-      })
-      return true
-    },
-  }
-  const neighbor=cards[index+(preview || 1)]
-  const next=cards[index+1]
-  const faces=!reduced && next && (stack.settled || preview===1) && !stack.items.some(item=>item.index===index+1)
-    ? [...stack.items,{index:index+1,card:next,layer:0,from:index}]
-    : stack.items
-  return <motion.div ref={stackNode} className="review-moving-stack"
-    onPointerDown={event=>{
-      handlers.current?.down(event)
-    }}
-    onPointerMove={event=>handlers.current?.move(event)}
-    onPointerUp={event=>{if(heldPointer.current===event.pointerId) heldPointer.current=null;handlers.current?.up(event)}}
-    onPointerCancel={event=>{if(heldPointer.current===event.pointerId) heldPointer.current=null;handlers.current?.cancel()}}
-    onLostPointerCapture={event=>{
-      if(event.target!==event.currentTarget) return
-      if(heldPointer.current===event.pointerId) heldPointer.current=null
-      handlers.current?.cancel()
-    }}>
-    {!reduced && (returning || !next) && <motion.article aria-hidden="true" inert className="study-card review-card drag-preview" data-exam-section={neighbor?.section ?? cards[index]?.section} data-returning={returning || undefined} style={returning ? {x:backX,y:0} : {x:0,y:5}} data-revealed={returning || undefined} data-blank={!neighbor || undefined}>
-    <div className="card-clip">{neighbor && <CardSticker card={neighbor} lang={lang}/>}
-    <div className="review-card-content"><CardText card={neighbor ?? {q:card.q}} lang={lang} label={label}/></div></div>
-  </motion.article>}{faces.map(item=><ReviewCard key={item.index+':'+item.layer} section={cards[item.index]?.section}
-    item={{...item,card:item.index===index ? card : {...item.card,review:cards[item.index]?.review ?? item.card.review}}} front={index} onHeight={onHeight}
-    onPark={park} lang={lang} label={label} reduced={reduced} drag={drag}/>)}</motion.div>
+function ReviewCard({card,section,lang,label,reduced,face}){
+  const {element,behind,preview,returning,props}=face
+  return <ReaderCard as={reduced?'article':motion.article} variant="stack" {...props}
+    className={preview?'review-card drag-preview':'review-card'} data-exam-section={section}
+    data-behind={behind||undefined} data-returning={returning||undefined}
+    data-revealed={returning||undefined} data-blank={!card.id||undefined}>
+    <div className="card-clip">{card.id&&<CardSticker card={card} lang={lang}/>}
+      <div className="review-card-content" ref={element}>
+        <div className="card-translation"><CardText card={card} lang={lang} label={label}/></div>
+      </div>
+    </div>
+  </ReaderCard>
 }
 function SwipeSurface({disabled,move,approve,flagCard,goBack,clearVerdict,children,direction}){
   const present=useIsPresent()
@@ -593,23 +304,8 @@ function ExamHeading({title,sections,section,onSection,exam,lang,onSubject,subje
     </Subjects>}
   </h1>
 }
-function OperatorChat({session,bank,lang}){
-  const [adapter]=useState(()=>{
-    const saved=history.state?.studentPage
-    let current=saved?.lang ?? lang
-    return {
-      translations,initialBank:saved?.bank ?? bank,
-      restoreDevice:async()=>true,
-      chatSecret:session.chatSecret,
-      returnToExpert:()=>history.back(),
-      async api(path,{bank,lang}){
-        if(path!=='/state')throw Error('Invalid request')
-        const bundle=await session.chat(bank,lang??current)
-        current=bundle.lang
-        return bundle
-      }
-    }
-  })
+function ReviewerStudy({session,lang,onExpert}){
+  const [adapter]=useState(()=>studentSession(session,translations,lang,onExpert,history.state?.studentPage))
   return <Reader session={adapter} requireLicense={false}/>
 }
 
@@ -633,18 +329,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     if(!language && s.verified && available.includes(lang))rememberLanguage(lang)
   },[language,s.verified,available,lang,rememberLanguage])
   const [cardHeight,setCardHeight]=useState(null)
-  const reduced=useReducedMotion()
-  const [budget]=useState(()=>motionBudget(navigator.deviceMemory,callback=>requestAnimationFrame(callback),id=>cancelAnimationFrame(id)))
-  const [economy,setEconomy]=useState(budget.initial)
-  const light=Boolean(reduced || economy)
-  const beginMotion=()=>{
-    if(!light && !document.hidden && budget.begin(performance.now()))setEconomy(true)
-  }
-  useEffect(()=>{
-    const stopWhenHidden=()=>{if(document.hidden)budget.stop()}
-    document.addEventListener('visibilitychange',stopWhenHidden)
-    return ()=>{document.removeEventListener('visibilitychange',stopWhenHidden);budget.stop()}
-  },[budget])
+  const {reduced,light,beginMotion}=useDeckMotion()
 
   const [subjectOpen,setSubjectOpen]=useState(false)
   const [catalog,setCatalog]=useState([])
@@ -678,24 +363,24 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   const [follow,setFollow]=useState(null)
   const [listSection,setListSection]=useState(0)
   const [returnSection,setReturnSection]=useState(null)
-  const [chat,setChat]=useState(()=>history.state?.chat===true)
-  const chatting=chat && s.verified && s.canChat && !s.locked && !!s.exam
+  const [reviewing,setReviewing]=useState(reviewTab)
+  const studying=!reviewing && s.verified && !s.locked && !!s.exam
   useEffect(()=>{
-    function restoreMode(){
-      rememberPosition()
-      setChat(history.state?.chat===true)
-    }
-    window.addEventListener('popstate',restoreMode)
-    return ()=>window.removeEventListener('popstate',restoreMode)
+    window.addEventListener('popstate',keepTabPosition)
+    return ()=>window.removeEventListener('popstate',keepTabPosition)
   },[])
-  function enterChat(){
-    if(!s.canChat || s.card || s.busy || follow || subjectOpen)return
+  function enterStudy(){
+    if(s.card || s.busy || follow || subjectOpen)return
     void session.flush()
     rememberPosition({listTop:window.scrollY})
-    rememberPosition({chat:true,studentPage:null},true)
-    setChat(true)
+    setReviewTab(false)
+    setReviewing(false)
   }
-  const themeSection=!chatting && s.exam && !s.locked ? (id ? s.exam.cards.find(row=>row.id===id)?.section : returnSection ?? listSection) || 1 : null
+  function enterExpert(){
+    setReviewTab(true)
+    setReviewing(true)
+  }
+  const themeSection=!studying && s.exam && !s.locked ? (id ? s.exam.cards.find(row=>row.id===id)?.section : returnSection ?? listSection) || 1 : null
   useLayoutEffect(()=>{
     const root=document.documentElement
     if(themeSection)root.dataset.examSection=String(themeSection)
@@ -711,8 +396,8 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     return ()=>{window.removeEventListener('online',check);window.removeEventListener('focus',check);window.removeEventListener('pageshow',check);document.removeEventListener('visibilitychange',check);session.dispose()}
   },[session])
   useLayoutEffect(()=>{
-    if(!chatting)applyLanguage(lang)
-  },[lang,chatting])
+    if(!studying)applyLanguage(lang)
+  },[lang,studying])
   const actionsRef=useRef(null)
   const returnBounds=useRef(null)
   const dismissing=useRef(false)
@@ -787,15 +472,15 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     }
   },[id,s.busy])
   useLayoutEffect(()=>{
-    if(chatting || !s.verified || !s.exam || s.locked)return
+    if(studying || !s.verified || !s.exam || s.locked)return
     if(!id && !lastCard.current && !returnBounds.current && history.state?.listTop!=null)
       window.scrollTo({top:history.state.listTop,behavior:'instant'})
     return trackScroll(window,top=>{
-      if(history.state?.chat || (history.state?.expertCard??null)!==(id??null))return
+      if(!reviewTab() || (history.state?.expertCard??null)!==(id??null))return
       rememberPosition(id ? {cardTop:top} : {listTop:top})
     })
-  },[chatting,s.verified,s.exam?.exam,s.locked,id])
-  const listVisible = !chatting && s.verified && !!s.exam && !id && !s.locked
+  },[studying,s.verified,s.exam?.exam,s.locked,id])
+  const listVisible = !studying && s.verified && !!s.exam && !id && !s.locked
   useLayoutEffect(()=>{
     if (!listVisible || returnBounds.current) return
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -815,17 +500,10 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     motion.addEventListener('change',cancel)
     return ()=>{motion.removeEventListener('change',cancel);cancel()}
   },[listVisible])
-  if(chatting)return <OperatorChat session={session} bank={s.exam.exam} lang={lang}/>
-  if(s.locked)return <main className="review-message" lang={lang} dir={isRTL(lang) ? 'rtl' : 'ltr'}>
-    <p role="status">{t.locked}</p>
-  </main>
-
-  if(!s.verified || !s.exam)return <main className="review-message" lang={lang} dir={isRTL(lang) ? 'rtl' : 'ltr'}>
-    {s.error && <div>
-      <p role="alert">{t.network}</p>
-      <SmoothButton type="button" onClick={session.refresh}>{t.retry}</SmoothButton>
-    </div>}
-  </main>
+  if(studying)return <ReviewerStudy key={String(!!s.canChat)} session={session} lang={lang} onExpert={enterExpert}/>
+  if(s.locked)return <AccessMessage lang={lang} message={t.locked}/>
+  if(!s.verified || !s.exam)return <AccessMessage lang={lang} busy={!s.error}
+    message={t.network} retry={session.refresh} label={t.retry}/>
   const syncCopy={ru:'ожидает синхронизации',en:'sync pending',fa:'در انتظار همگام‌سازی',fr:'synchronisation en attente',ar:'بانتظار المزامنة'}
   const status=<HeaderStatus lang={lang} message={retrySubject || s.error ? t.network : s.syncError ? syncCopy[lang] : ''}
     retry={retrySubject ?? (s.error ? session.refresh : s.syncError ? session.flush : undefined)} label={t.retry}/>
@@ -932,9 +610,9 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
           </AnimatePresence>
         </div>
         <div className="review-tools">
-          {s.canChat && !s.card && !selectedFollow && <button type="button" className="review-chat"
-            aria-label={{ru:'Чат',en:'Chat',fr:'Discussion',ar:'المحادثة',fa:'گفتگو'}[lang]}
-            disabled={s.busy || subjectOpen} onClick={enterChat}>
+          {!s.card && !selectedFollow && <button type="button" className="review-chat"
+            aria-label={{ru:'Учеба',en:'Study',fr:'Étude',ar:'الدراسة',fa:'مطالعه'}[lang]}
+            disabled={s.busy || subjectOpen} onClick={enterStudy}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
               <path d="M21 11.4c0 4.7-4 8.3-9 8.3-1.3 0-2.6-.2-3.7-.7L3 21l1.5-5A7.8 7.8 0 0 1 3 11.4c0-4.6 4-8.3 9-8.3s9 3.7 9 8.3Z"/>
@@ -945,7 +623,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
       </div>
       <div className="review-progress" role="progressbar" aria-label={t.done} aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={done}><span style={{transform:`scaleX(${done / (cards.length || 1)})`}}/></div>
     </div>{s.card && <button className="review-back" aria-label={t.list} disabled={navigationDisabled} onClick={returnToList}/>}</header>
-    <main ref={page} className="review-page" inert={subjectOpen}>
+    <ReaderScreen ref={page} className="review-page" inert={subjectOpen}>
       {selectedFollow && !s.card && <FollowupCard key={selectedFollow.round+':'+selectedFollow.id} row={selectedFollow} lang={lang}
         section={sections[selectedFollow.section-1]} verdictLabel={t[selectedFollow.originalReview.verdict]} number={cards.findIndex(c=>c.id===selectedFollow.id)+1} onBack={leaveFollow} onSave={session.saveFollowup}/>}
       <AnimatePresence initial={false}>{!s.card && !selectedFollow && <QuestionList key="list" scroll={listScroll} restored={!!returnBounds.current}>
@@ -960,36 +638,41 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
         </button>)}</section>)}
         </SubjectQuestions></AnimatePresence></QuestionList>}</AnimatePresence>
       <AnimatePresence initial={false} onExitComplete={()=>{setReturnSection(null);setCardHeight(null)}}>{s.card && <ReviewStage key="stage" reduced={reduced} bounds={returnBounds} direction={direction}>
-        <div className="review-deck" data-motion={reduced ? 'reduced' : light ? 'light' : 'full'} data-depth={Math.min(2,cards.length-index-1)}
-          style={{height:cardHeight ?? 'auto'}}>
+        <CardDeck className="review-deck" data-motion={reduced ? 'reduced' : light ? 'light' : 'full'} data-depth={Math.min(2,cards.length-index-1)}
+          height={cardHeight}>
           <SwipeSurface direction={direction} goBack={returnToList} clearVerdict={session.clearVerdict} disabled={navigationDisabled} move={move} approve={approve} flagCard={flagCard}>
-            <CardStack key={reduced ? 'static' : 'moving'} direction={direction} light={light} beginMotion={beginMotion} disabled={navigationDisabled} move={move} card={s.card} cards={cards} index={index} onHeight={setCardHeight} lang={lang} label={t.answer} reduced={reduced}/>
-          </SwipeSurface></div></ReviewStage>
+            <CardStack key={reduced?'static':'moving'} className="review-moving-stack" globalWheel
+              {...{direction,light,beginMotion,move,cards,index,reduced}} disabled={navigationDisabled} card={s.card} onHeight={setCardHeight}>
+              {(card,face)=><ReviewCard face={face} lang={lang} label={t.answer} reduced={reduced}
+                section={cards[face.index]?.section??s.card.section}
+                card={!card ? {q:s.card.q} : face.active ? card : {...card,review:cards[face.index]?.review??card.review}}/>}
+            </CardStack>
+          </SwipeSurface></CardDeck></ReviewStage>
       }</AnimatePresence>
       <AnimatePresence initial={false}>{s.card && <motion.div key="verdicts" ref={actionsRef} className="review-actions"
           initial={reduced ? false : {y:'160%'}} animate={{y:'0%'}}
           exit={{y:reduced ? '0%' : '160%',pointerEvents:'none',transition:{duration:reduced ? 0 : .32,ease:[.4,0,.7,1]}}}
           transition={{duration:reduced ? 0 : .46,ease:[.2,.65,.25,1]}} data-editing={(editing || !!s.conflict) || undefined} data-saved-fix={savedFix || undefined} data-saved-ok={savedOk || undefined}>
           {!editing && !s.conflict && <div className="review-ok-slot">
-            <SmoothButton className="review-verdict ok" aria-keyshortcuts="Enter" aria-label={t.ok} prefix={savedFix || savedOk ? <VerdictIcon verdict="ok"/> : <EnterHint/>} variant="soft"
-              aria-pressed={s.card.review.verdict==='ok'} disabled={disabled} onClick={approve}>{!savedFix && <CenteredLabel className="verdict-label">{t.ok}</CenteredLabel>}</SmoothButton>
+            <CardButton verdict="ok" aria-keyshortcuts="Enter" aria-label={t.ok} prefix={savedFix || savedOk ? <VerdictIcon verdict="ok"/> : <EnterHint/>}
+              aria-pressed={s.card.review.verdict==='ok'} disabled={disabled} onClick={approve}>{!savedFix && <CenteredLabel className="verdict-label">{t.ok}</CenteredLabel>}</CardButton>
           </div>}
           <div className="revision-control">
-            {!(editing || s.conflict) && <SmoothButton className="review-verdict fix" aria-label={savedOk ? t.fix : undefined} prefix={<VerdictIcon verdict="fix"/>} variant="soft"
+            {!(editing || s.conflict) && <CardButton verdict="fix" aria-label={savedOk ? t.fix : undefined} prefix={<VerdictIcon verdict="fix"/>}
               aria-pressed={s.card.review.verdict==='fix'} disabled={disabled} aria-expanded={editing || !!s.conflict}
-              onClick={()=>flagCard()}>{!savedOk && <CenteredLabel className="revision-preview">{(s.card.review.verdict==='fix' && s.card.review.comment.trim()) || t.fix}</CenteredLabel>}</SmoothButton>}
+              onClick={()=>flagCard()}>{!savedOk && <CenteredLabel className="revision-preview">{(s.card.review.verdict==='fix' && s.card.review.comment.trim()) || t.fix}</CenteredLabel>}</CardButton>}
             {(editing || s.conflict) && <div className="review-editor">
               <textarea dir="auto" aria-label={t.fix} placeholder={t.fix} ref={commentBox} maxLength={2000} rows={3}
                 readOnly={s.busy} value={s.comment} onChange={e=>session.edit(e.target.value)}/>
               {s.conflict ? <aside role="alert"><p>{t.conflict}</p><p>{t[s.conflict.verdict||'pending']} · {s.conflict.comment}</p>
-                <button disabled={s.busy} onClick={session.acceptRemote}>{t.remote}</button>
-                <button disabled={s.busy} onClick={()=>session.keepComment(editing ? 'fix' : undefined)}>{t.mine}</button></aside> :
+                <CardActions secondary={{label:t.remote,disabled:s.busy,onClick:session.acceptRemote}}
+                  disabled={s.busy} onClick={()=>session.keepComment(editing ? 'fix' : undefined)}>{t.mine}</CardActions></aside> :
                 <button className="review-save" aria-label={t.save} disabled={s.busy} onClick={()=>finishComment(true)}><VerdictIcon verdict="ok"/></button>}
             </div>}
           </div>
         </motion.div>}
       </AnimatePresence>
-    </main></div>
+    </ReaderScreen></div>
 }
 export async function mount(key,subject){
   const homeCache=key ? await offlineStore(new TextEncoder().encode('expert:'+key)).catch(()=>null) : null
@@ -1059,7 +742,7 @@ export async function mount(key,subject){
       switching=false
     }
   }
-  const bookmark=history.state?.expertCard
+  const bookmark=reviewTab() && history.state?.expertCard
   if(bookmark && key){
     await session.refresh()
     if(session.snapshot().exam?.cards.some(row=>row.id===bookmark))await session.open(bookmark)

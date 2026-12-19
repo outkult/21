@@ -1,3 +1,4 @@
+import {CardButton} from '../CardActions'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import {modelAssets} from './modelAssets'
 import {modelLabels,modelScales} from './models.js'
@@ -77,7 +78,7 @@ function Plate({lesson,active,value,max,change,labels}){
       }}
       onLostPointerCapture={()=>{drag.current=null}}/>
     {error&&<p role="alert">{labels[error]}
-      {error==='error'&&<button type="button" onClick={()=>retry(n=>n+1)}>{labels.retry}</button>}</p>}
+      {error==='error'&&<CardButton secondary onClick={()=>retry(n=>n+1)}>{labels.retry}</CardButton>}</p>}
   </div>
 }
 

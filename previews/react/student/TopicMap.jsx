@@ -1,0 +1,99 @@
+import React,{memo,useLayoutEffect,useRef,useState} from 'react'
+import ReaderCard from '../ReaderCard'
+import {studyQuestion} from '../../shared/reader'
+import {trackScroll} from '../../shared/resume'
+import {rememberPage,savedPage} from './page'
+import {silhouette} from './topics'
+import {studyGestures} from './studyMotion'
+
+// A preview uses only the first illustration's linework, without labels, masks or model runtimes.
+function Sketch({id}){
+  const node=useRef(null)
+  const [figure,setFigure]=useState(null)
+  useLayoutEffect(()=>{
+    const observer=new IntersectionObserver(([entry])=>{
+      if(!entry.isIntersecting)return
+      observer.disconnect()
+      const json=studyQuestion(id)?.a.match(/:::figure ([^\n]+)/)?.[1]
+      if(!json)return
+      try{
+        const {viewBox,paths}=JSON.parse(json)
+        setFigure({viewBox,paths:paths.slice(0,16)})
+      }catch{/* Keep the card selectable even when a drawing is unavailable. */}
+    },{rootMargin:'180px'})
+    observer.observe(node.current)
+    return ()=>observer.disconnect()
+  },[id])
+  return <span className="topic-sketch" aria-hidden="true" ref={node}>
+    {figure&&<svg viewBox={'0 0 '+figure.viewBox.join(' ')} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+      {figure.paths.map(({d,role},i)=><path key={i} d={d} data-part={role}/>)}
+    </svg>}
+  </span>
+}
+
+const Cover=memo(function Cover({card,open}){
+  const {d,height}=silhouette(card.q)
+  return <ReaderCard as="button" className="topic-cover" type="button" data-index={card.index}
+    onClick={e=>open(card.index,e.currentTarget.parentElement)} aria-label={card.q}>
+    {card.illustrated?<Sketch id={card.id}/>:(
+      <svg className="topic-lines" aria-hidden="true" viewBox={'0 0 42 '+height}>
+        <path d={d} transform="translate(1 0)" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+      </svg>
+    )}
+  </ReaderCard>
+})
+
+const Row=memo(function Row({row,open,offsets,save}){
+  const rail=useRef(null)
+  useLayoutEffect(()=>{
+    const node=rail.current
+    function fit(){
+      // Size every column from the rail, including the final gap and focus inset.
+      node.style.setProperty('--slots',Math.max(1,Math.floor(node.clientWidth/58)))
+    }
+    fit()
+    node.scrollLeft=offsets.current[row.key]??0
+    const resize=new ResizeObserver(fit)
+    resize.observe(node)
+    const stop=trackScroll(node,()=>{
+      offsets.current[row.key]=node.scrollLeft
+      save()
+    })
+    return ()=>{stop();resize.disconnect()}
+  },[row,save])
+  return <section className="topic-row" data-tone={row.color}>
+    <div className="topic-heading">
+      <h2>{row.name}</h2>
+    </div>
+    <div className="topic-rail" data-row={row.key} ref={rail}>
+      {row.cards.map(card=><Cover key={card.id} card={card} open={open}/>)}
+    </div>
+  </section>
+})
+
+export default memo(function TopicMap({state,rows,subject,today,count,open,map,hidden}){
+  const callback=useRef(open)
+  callback.current=open
+  const [saved]=useState(()=>savedPage(state).topics)
+  const offsets=useRef({...saved?.offsets})
+  const save=React.useCallback(()=>{
+    if(map.current)rememberPage(state,{topics:{top:map.current.scrollTop,offsets:offsets.current}})
+  },[state.bank,state.lang,map])
+  const choose=React.useCallback((index,rail)=>{
+    // A tap can precede the debounced scroll save. Capture this exact rail now.
+    offsets.current[rail.dataset.row]=rail.scrollLeft
+    save()
+    callback.current(index)
+  },[save])
+  useLayoutEffect(()=>{
+    const node=map.current
+    node.scrollTop=saved?.top??0
+    const gestures=studyGestures(node)
+    const stop=trackScroll(node,save)
+    return ()=>{stop();gestures()}
+  },[save,saved,map])
+  return <div ref={map} className="topic-map" inert={hidden} aria-hidden={hidden||undefined}>
+    <div className="study-heading"><h1>{subject}</h1><span>{today} · {count.toLocaleString(state.lang)}</span></div>
+    {rows.map(row=><Row key={row.key} row={row} open={choose} offsets={offsets} save={save}/>)}
+  </div>
+})

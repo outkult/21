@@ -1,3 +1,4 @@
+import {CardButton} from '../CardActions'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import {modelAssets} from '../student/modelAssets'
 
@@ -76,7 +77,7 @@ export default function Arm({position,muscles,rotate,labels,active,retry}){
       }}
       onLostPointerCapture={()=>{start.current=null}}/>
     {error?<p role="alert">{labels[error]}
-      {error==='error'&&<button type="button" onClick={retry}>{labels.retry}</button>}</p>:
+      {error==='error'&&<CardButton secondary onClick={retry}>{labels.retry}</CardButton>}</p>:
       <svg viewBox="0 0 100 30" aria-hidden="true"><path d="M2 23Q50 -4 94 20" strokeWidth="1.6"/><path fill="currentColor" stroke="none" d="M98 23L79 20 91 17 89 6Z"/></svg>}
   </div>
 }

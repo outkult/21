@@ -1,0 +1,63 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import postcss from 'postcss'
+import {checkDesign,checkReader} from './design.js'
+
+test('reader screens and controls use the shared design system',checkReader)
+test('Study keeps keyboard focus cues on controls without outlining the full card',()=>{
+  const css=postcss.parse(readFileSync(new URL('../react/student/study.css',import.meta.url),'utf8'))
+  const outlines=[]
+  css.walkDecls(/^outline/,({parent,value})=>{
+    if(parent.selectors.some(s=>/\.(?:card-side|study-round)(?::focus-visible)?$/.test(s)))outlines.push(value)
+  })
+  assert.deepEqual(outlines,['none'])
+})
+test('only the shared button and color tokens define Expert verdicts',()=>{
+  assert.throws(()=>checkDesign('Rating.jsx','const rating=<SmoothButton className="review-verdict fix" variant="soft"/>'),/shared component/)
+  for(const name of ['revision-ink','revision-fill','approval-ink','approval-fill','verdict-contrast'])
+    assert.throws(()=>checkDesign('rating.css','.rating{--'+name+':var(--ink)}'),/shared\/layout.css/)
+})
+test('sharing spring values alone cannot substitute for the shared deck',()=>{
+  for(const file of ['expert/Review.jsx','student/StudyCard.jsx']){
+    assert.throws(()=>checkDesign(file,"import {cardPose} from '../deckMotion'; const turn=<LocalDeck/>"),/shared CardStack/)
+    assert.throws(()=>checkDesign(file,"import Stack from '../CardStack'; const turn=<LocalDeck/>"),/shared CardStack/)
+    assert.throws(()=>checkDesign(file,"import Stack from '../CardStack'; const turn=<Stack/>"),/inside CardDeck/)
+    checkDesign(file,"import Stack,{CardDeck} from '../CardStack'; const turn=<CardDeck><Stack/></CardDeck>")
+  }
+})
+test('Study keeps scroll and clipping out of the card and its swipe path',()=>{
+  for(const style of ['.study-stack{overflow:clip}', '.study-content{overflow-y:auto}',
+    '.study-leaf .card-side{overflow:hidden}', '.topic-back bdi{text-overflow:ellipsis}',
+    '.topic-prompt{-webkit-line-clamp:4}'])
+    assert.throws(()=>checkDesign('student/study.css',style),/student\/study.css:/)
+  checkDesign('student/study.css','.student .pages,.topic-rail{overflow:auto}.topic-back bdi{overflow-wrap:anywhere}')
+})
+test('a fallback cannot recreate the old reconnect screen or its own theme',()=>{
+  for(const example of ['<main className="gate"/>','<article/>','<button onClick={back}>Expert</button>',
+    '<input/>','<button className="fallback">retry</button>',
+    '<SmoothButton>retry</SmoothButton>','<progress/>','<div className="reader-card"/>'])
+    assert.throws(()=>checkDesign('Fallback.jsx','const screen='+example),/Fallback.jsx:/)
+  for(const style of ['--ink:red','--card-radius:4px','color:#123','font:14px system-ui'])
+    assert.throws(()=>checkDesign('fallback.css','.fallback{'+style+'}'),/fallback.css:/)
+  checkDesign('Fallback.jsx','const screen=<ReaderCard><CardActions>retry</CardActions></ReaderCard>')
+})
+
+test('one stationary deck owns shadow, height and drag opacity in both modes',()=>{
+  const shared=readFileSync(new URL('deck.css',import.meta.url),'utf8')
+  const study=readFileSync(new URL('../react/student/study.css',import.meta.url),'utf8')
+  assert.match(shared,/\.card-deck\{box-shadow:var\(--card-shadow\)/)
+  assert.match(shared,/\.card-deck\{[^}]*transition:height var\(--card-resize\)/)
+  assert.match(shared,/\[data-previewing\][^{]*review-card-content[^{]*study-content[^}]*var\(--preview-opacity/)
+  assert.doesNotMatch(study,/study-return|--fold-scale|box-shadow|[;{]visibility:hidden/)
+  assert.match(study,/min-height:max\(100%,100cqh\)/)
+  assert.match(study,/\.answer-side \.action\.secondary\{background:var\(--answer-action\)/)
+})
+
+test('answer tint follows drag travel without fading the card shadows',()=>{
+  const shared=readFileSync(new URL('deck.css',import.meta.url),'utf8')
+  const study=readFileSync(new URL('../react/student/study.css',import.meta.url),'utf8')
+  assert.match(study,/\.study-layer:not\(\[data-behind\]\) \.answer-side\{[^}]*--turn-progress/)
+  assert.match(shared,/\.reader-card,\.study-card,\.revision-paper\{[^}]*box-shadow:var\(--card-shadow\)/)
+  assert.doesNotMatch(shared,/--card-lift|\.card-deck \.reader-card\{[^}]*transition:--card-fill/)
+})

@@ -1,6 +1,7 @@
+import {cardPose} from '../deckMotion.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {track,slotAt,dragOffset} from './tabMotion.js'
+import {track,slotAt,dragOffset,swipeTab} from './tabMotion.js'
 
 test('tab drag stays continuous and resists both edges',()=>{
   for(const x of [0,.1,.49,.51,1,1.8,2])assert.equal(track(x,2),x)
@@ -24,5 +25,24 @@ test('a drag from either detached book aligns with both remaining tabs',()=>{
     assert.equal(dragOffset(gesture,200),sign)
     assert.equal(dragOffset(gesture,200+sign*120),2*sign)
     assert.equal(dragOffset({...gesture,compact:false},start+60),.5)
+  }
+})
+
+test('card swipes respect direction, travel, reversals and both ends',()=>{
+  assert.equal(swipeTab(0,-80,390,0,false),1)
+  assert.equal(swipeTab(1,-32,390,-600,false),2)
+  assert.equal(swipeTab(1,-32,390,600,false),1)
+  assert.equal(swipeTab(1,12,390,900,false),1)
+  assert.equal(swipeTab(0,110,390,0,false),0)
+  assert.equal(swipeTab(2,-110,390,0,false),2)
+  assert.equal(swipeTab(0,100,390,0,true),1)
+  assert.equal(swipeTab(2,-100,390,0,true),1)
+})
+
+test('the front card exits over a stationary backing card in either direction',()=>{
+  for(const direction of [1,-1]){
+    assert.deepEqual(cardPose(0,1,direction,390),{x:-direction*454,y:0,rotate:-direction*.85})
+    assert.deepEqual(cardPose(1,0,direction,390),{x:0,y:5,rotate:0})
+    assert.deepEqual(cardPose(1,1,direction,390),{x:0,y:0,rotate:0})
   }
 })

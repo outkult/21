@@ -1,26 +1,51 @@
+import ReaderCard from '../ReaderCard'
+import {haptic} from './haptics'
+import CardActions from '../CardActions'
 import {trackScroll} from '../../shared/resume.js'
 import useScreen from './useScreen'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import {practiceTicket} from '../../shared/reader'
-import IllustratedAnswer from '../expert/IllustratedAnswer'
-import Artwork from './Artwork'
-import Diagram from './Diagram'
-import {draw,check,remaining,clock,duration,rate,restoreTicket,ticketBookmark} from './practice'
+import {Question,Rating} from './Question'
+import {Envelope,TicketNumber} from './TicketArt'
+import {draw,check,remaining,clock,duration,rate,result,retry,restoreTicket,ticketBookmark} from './practice'
 import {savedPage,rememberPage} from './page'
-import envelope from './art/envelope.webp'
-import first from './art/1.webp?no-inline'
-import second from './art/2.webp?no-inline'
-import third from './art/3.webp?no-inline'
 import './exam.css'
 
 const copy={
-  ru:['Тяните билет','3 вопроса · 20 минут','Вытянуть билет','Билет','Проверить себя','из','Повторить','Знаю'],
-  en:['Draw a ticket','3 questions · 20 minutes','Draw ticket','Ticket','Check myself','of','Review again','Got it'],
-  fr:['Tirez un sujet','3 questions · 20 minutes','Tirer un sujet','Sujet','Me corriger','sur','À revoir','Acquis'],
-  fa:['یک برگه بردارید','۳ سوال · ۲۰ دقیقه','یک برگه بردارید','برگه','مرور پاسخ‌ها','از','نیاز به مرور','بلدم'],
-  ar:['اسحب بطاقة','٣ أسئلة · ٢٠ دقيقة','اسحب بطاقة','بطاقة','راجع إجاباتي','من','أراجعها','أعرفها'],
+  ru:['Тяните билет','3 вопроса · 20 минут','Вытянуть билет','Билет','Проверить себя','из'],
+  en:['Draw a ticket','3 questions · 20 minutes','Draw ticket','Ticket','Check myself','of'],
+  fr:['Tirez un sujet','3 questions · 20 minutes','Tirer un sujet','Sujet','Me corriger','sur'],
+  fa:['یک برگه بردارید','۳ سوال · ۲۰ دقیقه','یک برگه بردارید','برگه','مرور پاسخ‌ها','از'],
+  ar:['اسحب بطاقة','٣ أسئلة · ٢٠ دقيقة','اسحب بطاقة','بطاقة','راجع إجاباتي','من'],
 }
-const numerals=[first,second,third]
+
+
+const resultCopy={
+  ru:['знаю','повторить','новый билет'],
+  en:['known','retry','new ticket'],
+  fr:['acquis','revoir','nouveau sujet'],
+  ar:['أعرفها','مراجعة','بطاقة جديدة'],
+  fa:['بلدم','مرور','برگه جدید'],
+}
+
+function Results({lang,number,score,onRetry,onDraw}){
+  const [known,repeat,another]=resultCopy[lang]
+  const t=copy[lang]
+  const missed=score.total-score.known
+  return <ReaderCard className="results">
+    <h1 tabIndex={-1}>{t[3]} {number.toLocaleString(lang)}</h1>
+    <div className="score" role="status">
+      <span>{known}</span>
+      <strong>{score.known.toLocaleString(lang)} {t[5]} {score.total.toLocaleString(lang)}</strong>
+      <svg viewBox="0 0 170 12" aria-hidden="true">
+        <path d="M2 9Q73 -3 168 5Q91 2 4 12Z" fill="var(--pencil)"/>
+      </svg>
+    </div>
+    <CardActions onClick={onDraw} secondary={missed>0&&{
+      label:repeat+' · '+missed.toLocaleString(lang),onClick:onRetry,
+    }}>{another}</CardActions>
+  </ReaderCard>
+}
 
 function Countdown({seconds}){
   return <div role="timer" className="countdown">
@@ -31,14 +56,6 @@ function Countdown({seconds}){
         strokeDasharray="1" strokeDashoffset={1-seconds/duration} transform="rotate(-90 15 15)"/>
     </svg>
   </div>
-}
-
-function Review({question,lang,bank,active}){
-  return <>
-    <h2 tabIndex={-1}>{question.q}</h2>
-    {question.drawing&&<Artwork src={question.drawing}/>}
-    <IllustratedAnswer Diagram={Diagram} bank={bank} active={active} card={{id:question.id,a:{[lang]:question.a}}} lang={lang}/>
-  </>
 }
 
 export default function Exam({state,active,sample}){
@@ -53,7 +70,8 @@ export default function Exam({state,active,sample}){
   const page=useRef(null), count=useRef(ticket?.number??0)
   const screen=useScreen(page,active,ticket)
   const review=ticket?.queue[0]
-  const studying=ticket && !ticket.review
+  const score=result(ticket)
+  const studying=ticket && !score && !ticket.review
   const until=studying?ticket.until:null
   useLayoutEffect(()=>{
     if(!active || !until)return
@@ -93,34 +111,36 @@ export default function Exam({state,active,sample}){
     const number=(preview?.number??1)+count.current++
     setSeconds(duration)
     setTicket(draw(number,questions,Date.now()))
+    haptic('ticket')
   }
   return <section className="pages exam" {...screen}>
-    {!screen.hidden&&!ticket?<article className="reader-card draw">
+    {!screen.hidden&&!ticket?<ReaderCard key="draw" className="draw">
       <h1 tabIndex={-1}>{t[0]}</h1>
-      <button type="button" className="draw-ticket" onClick={start} aria-label={t[2]}>
-        <span className="envelope"><Artwork src={envelope}/></span>
+      <div className="draw-ticket">
+        <span className="envelope"><Envelope/></span>
         <span className="duration">{t[1]}</span>
-        <span className="action">{t[2]}</span>
-      </button>
-    </article>:ticket&&<article className={'reader-card '+(studying?'ticket':'review')}>
+        <CardActions onClick={start}>{t[2]}</CardActions>
+      </div>
+    </ReaderCard>:score?<Results lang={lang} number={ticket.number} score={score}
+      onRetry={()=>setTicket(retry(ticket))} onDraw={start}/>:ticket&&<ReaderCard key={studying?'ticket':review} className={studying?'ticket':'review'}>
       <div className="ticket-heading">
         <h1 tabIndex={-1}>{t[3]} {ticket.number}</h1>
-        {studying?<Countdown seconds={until?seconds:0}/>:<span>{review+1} {t[5]} {ticket.questions.length}</span>}
+        {studying?until?<Countdown seconds={seconds}/>:<span>{resultCopy[lang][1]}</span>:<span>{review+1} {t[5]} {ticket.questions.length}</span>}
       </div>
-      {studying?<><ol className={ticket.questions.some(({q})=>q.length>65)?'long-questions':''}>
-        {ticket.questions.map(({q},i)=><li key={i}>
-          <button type="button" onClick={()=>setTicket(check(ticket,i))}>
-            <Artwork src={numerals[i]} alt={String(i+1)}/>
+      {studying?<><ol className={ticket.queue.some(i=>ticket.questions[i].q.length>65)?'long-questions':''}>
+        {ticket.queue.map(i=>{
+          const {q}=ticket.questions[i]
+          return <li key={i}>
+          <button className="ticket-question" type="button" onClick={()=>setTicket(check(ticket,i))}>
+            <TicketNumber number={i+1}/>
             <span>{lang==='ru'?q.replace(/ ([ив]) /gu,' $1\u00a0'):q}</span>
           </button>
-        </li>)}
+          </li>
+        })}
       </ol>
-      <button type="button" className="action" onClick={()=>setTicket(check(ticket))}>{t[4]}</button></>
-      :<><section key={review} aria-live="polite" tabIndex={0}><Review bank={state.bank} active={active} question={ticket.questions[review]} lang={lang}/></section>
-        <div className="rating">
-          <button className="action secondary" type="button" onClick={()=>setTicket(rate(ticket,true,Date.now()))}>{t[6]}</button>
-          <button className="action" type="button" onClick={()=>setTicket(rate(ticket,false,Date.now()))}>{t[7]}</button>
-        </div></>}
-    </article>}
+      <CardActions onClick={()=>setTicket(check(ticket))}>{t[4]}</CardActions></>
+      :<><section aria-live="polite"><Question revealed bank={state.bank} active={active} question={ticket.questions[review]} lang={lang}/></section>
+        <Rating lang={lang} onRate={again=>setTicket(rate(ticket,again))}/></>}
+    </ReaderCard>}
   </section>
 }

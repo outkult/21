@@ -1,16 +1,16 @@
-.forearm {display:flex;flex-direction:column;flex:1;--blue:light-dark(#164b91,#a5c6ff)}
+.forearm {display:flex;flex-direction:column;flex:1;--blue:var(--model-accent)}
 .forearm .plate {position:relative;flex:1 0 175px;display:grid;place-items:center;container-type:size}
 .forearm .plate canvas {position:absolute;inset:0;margin:auto;width:100%;height:min(100%,125cqw);touch-action:pan-y;cursor:grab}
 .forearm .plate canvas:active {cursor:grabbing}
 .forearm .plate svg {position:absolute;left:40%;width:20%;color:var(--blue);pointer-events:none;fill:none;stroke:currentColor}
 .forearm .plate p {position:relative;z-index:1;text-align:center}
-.forearm .plate p button {display:block;margin:auto;color:var(--blue)}
+.forearm .plate p .action{margin:8px auto 0}
 .forearm[data-angle="0"] .plate svg {transform:scaleX(-1)}
 .forearm[data-angle="1"] .plate svg {opacity:.4}
 .forearm .scale {display:flex;gap:10px;align-items:center}
-.forearm button {min-height:44px}
+.forearm button {min-height:var(--tap)}
 .forearm .scale button[aria-pressed=true] {color:var(--blue)}
-.forearm .scale input {flex:1;min-width:35px;width:0;height:44px;cursor:ew-resize;touch-action:pan-y;
+.forearm .scale input {flex:1;min-width:35px;width:0;height:var(--tap);cursor:ew-resize;touch-action:pan-y;
   appearance:none;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 6px) center/100% 6px no-repeat}
 .forearm .scale input::-webkit-slider-thumb {appearance:none;background:var(--blue);width:9px;height:20px;border-radius:var(--corner-control);box-shadow:0 0 0 2px var(--surface)}
 .forearm .scale input::-moz-range-thumb {background:var(--blue);width:9px;height:20px;border-radius:var(--corner-control);border:0}

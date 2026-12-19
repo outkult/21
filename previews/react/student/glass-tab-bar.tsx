@@ -14,12 +14,13 @@ export interface GlassTabBarProps {
   value: string;
   onChange: (id: string) => void;
   compact: boolean;
+  floating: boolean;
   fold: MotionValue<number>;
   expand: () => void;
   rtl: boolean;
 }
 
-export function GlassTabBar({tabs, value, onChange, compact, expand, fold, rtl}: GlassTabBarProps) {
+export function GlassTabBar({tabs, value, onChange, compact, floating, expand, fold, rtl}: GlassTabBarProps) {
   const reducedMotion = useReducedMotion();
   const live = useRef({onChange, compact, expand, tabs});
   live.current = {onChange, compact, expand, tabs};
@@ -73,9 +74,10 @@ export function GlassTabBar({tabs, value, onChange, compact, expand, fold, rtl}:
 
   const first = useRef(true);
   useLayoutEffect(() => {
-    moveTo(active, first.current);
+    // A folded selection changes its icon in place, without crossing the hidden rail.
+    moveTo(active, first.current || (floating && compact));
     first.current = false;
-  }, [active, moveTo]);
+  }, [active, moveTo, floating, compact]);
 
   // keep the lens glued to its tab while the bar resizes (minimize/expand, viewport)
   useEffect(() => {
@@ -122,7 +124,7 @@ export function GlassTabBar({tabs, value, onChange, compact, expand, fold, rtl}:
       vt.reset();
       vt.push(e.clientX, 0);
       // the lens lifts when you touch the selected tab
-      const idx = nearest(e.clientX - l.getBoundingClientRect().left);
+      const idx = compactStart && floating ? activeRef.current : nearest(e.clientX - l.getBoundingClientRect().left);
       pressed = idx;
       startLens = idx === activeRef.current ? lx.value : measure(idx)?.x ?? lx.value;
       l.setPointerCapture(pid);
@@ -133,7 +135,7 @@ export function GlassTabBar({tabs, value, onChange, compact, expand, fold, rtl}:
     const move = (e: PointerEvent) => {
       if (e.pointerId !== pid) return;
       const rect = l.getBoundingClientRect();
-      const dx = dragOffset({rect, start:startX, slot:rtl ? 2-pressed : pressed, compact:compactStart},e.clientX)*rect.width/3;
+      const dx = dragOffset({rect, start:startX, slot:rtl ? 2-pressed : pressed, compact:compactStart && !floating},e.clientX)*rect.width/3;
       if (!moved && Math.abs(dx) < 6) return;
       if (!moved) {
         moved = true;
@@ -143,7 +145,7 @@ export function GlassTabBar({tabs, value, onChange, compact, expand, fold, rtl}:
       }
       vt.push(e.clientX, 0);
       const max = l.clientWidth - lw.value;
-      const x = track(startLens + dx, max);
+      const x = track(compactStart && floating ? e.clientX - rect.left - lw.value / 2 : startLens + dx, max);
       lx.stiffness = 900;
       lx.damping = 50;
       if (reducedMotion) lx.set(x);
@@ -169,6 +171,7 @@ export function GlassTabBar({tabs, value, onChange, compact, expand, fold, rtl}:
         if (compactStart) onChange(tabs[activeRef.current].id);
         return;
       }
+      if (compactStart && floating && !moved) return;
       const { vx } = vt.get();
       const cx = e.clientX - rect.left;
       // Limit projection to the release target on a very fast short swipe.
@@ -190,7 +193,7 @@ export function GlassTabBar({tabs, value, onChange, compact, expand, fold, rtl}:
       l.removeEventListener("pointercancel", up);
       l.removeEventListener("lostpointercapture", up);
     };
-  }, [rtl, measure, moveTo, reducedMotion, lx, lw, lp]);
+  }, [floating, rtl, measure, moveTo, reducedMotion, lx, lw, lp]);
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (compact) return;
@@ -204,14 +207,14 @@ export function GlassTabBar({tabs, value, onChange, compact, expand, fold, rtl}:
   };
 
   return (
-    <motion.nav className="reader-nav fd-gtab" style={{"--fold":fold} as import("motion/react").MotionStyle}
+    <motion.nav className="reader-nav fd-gtab" style={{"--fold":fold, "--slot":rtl?2-active:active} as import("motion/react").MotionStyle}
       data-holding={preview!==null || undefined}
       onContextMenu={e=>e.preventDefault()} onDragStart={e=>e.preventDefault()} onCopy={e=>e.preventDefault()}>
       <div ref={list} className={`fd-gtab-list${dragging ? " is-drag" : ""}`} role="tablist" aria-orientation="horizontal" onKeyDown={onKey}>
         <span ref={lens} className="fd-gtab-lens tab-lens" aria-hidden="true" />
         {tabs.map((t, i) => (
           <button key={t.id} type="button" role="tab" id={`fd-gtab-${t.id}`}
-            aria-selected={i === active} aria-label={t.label} inert={compact && i!==0}
+            aria-selected={i === active} aria-label={t.label} inert={compact && i!==active}
             data-highlight={i===(preview??active)||undefined}
             tabIndex={i === active ? 0 : -1} className="fd-gtab-tab"
             onClick={e=>{if(e.detail===0)compact ? expand() : onChange(t.id)}}>

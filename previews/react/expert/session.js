@@ -1,5 +1,39 @@
 import {reviewQueue,projectReviews} from './queue.js'
 import {apiUrl,readerRequest} from '../../../assets/request.js'
+
+// Ordinary reviewers already have this exam's questions and answers. Study
+// must not request the operator catalog, send review activity or copy feedback.
+function studyBank(exam,bank,requested){
+  if(bank!==exam.exam)throw Error('Unavailable exam')
+  const availableLanguages=Object.keys(exam.title).filter(code=>
+    exam.cards.every(card=>card.q[code] && card.a?.[code]))
+  const lang=[requested,exam.lang,...availableLanguages].find(code=>availableLanguages.includes(code))
+  if(!lang)throw Error('No complete translation')
+  const entries=exam.cards.map(({id,q,a})=>({
+    id:bank+'/'+id,q:q[lang],a:a[lang],terms:[q[lang]],
+    locales:Object.fromEntries(availableLanguages.map(code=>[code,[q[code],a[code]]]))
+  }))
+  return {bank,banks:[{id:bank,title:exam.title[lang],titles:exam.title}],lang,availableLanguages,
+    entries,history:[],edition:exam.edition,validUntil:exam.expiresAt}
+}
+
+export function studentSession(session,translations,lang,returnToExpert,saved){
+  const {exam,canChat}=session.snapshot()
+  let current=saved?.lang??lang
+  return {
+    translations,initialBank:canChat && saved?.bank ? saved.bank : exam.exam,
+    restoreDevice:async()=>true,returnToExpert,
+    chatSecret:canChat?session.chatSecret:undefined,
+    async api(path,{bank,lang}){
+      const state=session.snapshot()
+      if(path!=='/state'||!state.verified||state.locked||!state.exam)throw Error('Invalid request')
+      const bundle=state.canChat ? await session.chat(bank,lang??current) : studyBank(state.exam,bank,lang??current)
+      current=bundle.lang
+      return bundle
+    }
+  }
+}
+
 export function reviewSession(key, post = fetch, now = Date.now, cache = null, subject = null, device = null) {
   const listeners = new Set()
   let state = { exam:null, card:null, busy:false, verified:false, comment:'', dirty:false, conflict:null, error:'', locked:!key }

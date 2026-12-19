@@ -1,6 +1,6 @@
 .header-status{position:relative;display:inline-flex;align-items:center;z-index:4}
 .header-status .status-icon{display:grid;place-items:center;width:36px;height:40px;padding:0;margin:0;color:var(--muted);background:transparent}
 .status-icon svg{width:19px;height:19px}
-.status-detail{position:absolute;inset-block-start:100%;inset-inline-end:0;width:max-content;max-width:min(250px,70vw);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--corner-inset);corner-shape:var(--corner-shape);padding:10px 14px;font:400 14px/1.45 system-ui;box-shadow:0 6px 16px #0001}
+.status-detail{position:absolute;inset-block-start:100%;inset-inline-end:0;width:max-content;max-width:min(250px,70vw);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--corner-inset);corner-shape:var(--corner-shape);padding:10px 14px;font:400 14px/1.45 var(--ui);box-shadow:0 6px 16px #0001}
 .status-detail button{display:block;color:var(--leaf);margin:4px 0 0;padding:2px 0;background:none}
 .review-heading:has(.header-status){grid-template-columns:minmax(0,1fr) auto auto auto}

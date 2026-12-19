@@ -1,7 +1,12 @@
 import {savedExpertKey} from './device.js'
+import {setReviewTab} from './mode.js'
 
 export async function openExpertReview(incoming) {
   history.replaceState(incoming ? null : history.state, '', location.pathname + location.search)
+  // Keep a review card already open during the upgrade. A newly supplied
+  // key or a fresh tab always starts in Student, regardless of saved cards.
+  if(incoming || !history.state)setReviewTab(false)
+  else if(history.state.reviewMode==null && history.state.expertCard && !history.state.chat)setReviewTab(true)
   let key = incoming
   try {
     if (incoming) {

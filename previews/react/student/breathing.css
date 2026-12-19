@@ -1,4 +1,3 @@
-.breath-figure {--pencil:#ff6900}
 .breath-drawing {position:relative;display:grid;justify-items:center}
 .breath-drawing canvas {
   display:block;width:min(100%,var(--drawing-size,320px));height:auto;aspect-ratio:320/334;
@@ -10,6 +9,6 @@
   cursor:ns-resize;touch-action:none
 }
 .breath-drawing canvas:active,.breath-drawing .diaphragm:active{cursor:grabbing}
-.breath-figure button {border:none;background:transparent;color:inherit;min-height:44px;padding:0;min-width:44px}
-.breath-figure .explanation {min-height:3.6em;margin:20px 0 0;font:400 19px/1.2 Georgia,serif}
+.breath-figure button {border:none;background:transparent;color:inherit;min-height:var(--tap);padding:0;min-width:44px}
+.breath-figure .explanation {min-height:3.6em;margin:20px 0 0;font:400 19px/1.2 var(--book)}
 .breath-figure :focus-visible {outline:2px solid var(--pencil);outline-offset:2px}

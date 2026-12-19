@@ -1,3 +1,6 @@
+import ReaderCard from '../ReaderCard'
+import AcademicSchedule from './AcademicSchedule'
+import CardActions from '../CardActions'
 import {activeCatalog} from '../catalog.js'
 import {trackScroll} from '../../shared/resume.js'
 import Globe from '../Globe'
@@ -6,7 +9,7 @@ import useScreen from './useScreen'
 import {savedPage,rememberPage} from './page'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import Artwork from './Artwork'
-import Subjects,{programTitle,SubjectChevron} from '../expert/Subjects'
+import Subjects,{SubjectChevron} from '../expert/Subjects'
 import {lessonCopy} from './lessons'
 import cells from './art/cells.webp'
 import './schedule.css'
@@ -19,7 +22,10 @@ const settingsCopy={
   fa:['تنظیمات','بازنشانی تاریخچه گفتگو','این گفتگو بازنشانی شود؟','فقط برای این درس و زبان در این دستگاه.','بازنشانی','انصراف','بازنشانی انجام نشد. دوباره تلاش کنید.'],
 }
 
-function Settings({state,study}){
+const expertLabel={ru:'Эксперт в этой вкладке',en:'Expert in this tab',fr:'Expert dans cet onglet',
+  ar:'الخبير في علامة التبويب هذه',fa:'حالت کارشناس در این برگه'}
+
+function Settings({state,study,onExpert}){
   const dialog=useRef(null)
   const [confirm,setConfirm]=useState(false)
   const [failed,setFailed]=useState(false)
@@ -51,12 +57,14 @@ function Settings({state,study}){
         {confirm ? <>
           <p>{scope}</p>
           {failed&&<p role="alert">{error}</p>}
-          <footer>
-            <button type="button" autoFocus onClick={()=>dialog.current.close()}>{cancel}</button>
-            <button type="button" className="reset-chat" disabled={state.busy} onClick={clear}>{reset}</button>
-          </footer>
-        </> : <button type="button" className="settings-row" disabled={state.busy||!state.history.length}
-          onClick={()=>setConfirm(true)}>{action}<Chevron/></button>}
+          <footer><CardActions destructive disabled={state.busy} onClick={clear}
+            secondary={{label:cancel,autoFocus:true,onClick:()=>dialog.current.close()}}>{reset}</CardActions></footer>
+        </> : <>
+          {onExpert&&<button type="button" className="settings-row" disabled={state.busy}
+            onClick={()=>{dialog.current.close();onExpert()}}>{expertLabel[state.lang]}<Chevron/></button>}
+          {state.history.length>0&&<button type="button" className="settings-row" disabled={state.busy}
+            onClick={()=>setConfirm(true)}>{action}<Chevron/></button>}
+        </>}
       </div>
     </dialog>
   </>
@@ -112,7 +120,7 @@ function Calendar({state,calendar,study,page}){
     if(expanded===row.id && row.slide && !access[row.id])return show(row)
     open(expanded===row.id?null:row.id)
   }
-  if(sample)return <article key="preview" className="reader-card preview">
+  if(sample)return <ReaderCard key="preview" className="preview">
     <button className="back" type="button" onClick={()=>show(null)}>
       <Chevron direction="previous"/>{date(sample.day,{day:'numeric',month:'long'})}
     </button>
@@ -120,9 +128,9 @@ function Calendar({state,calendar,study,page}){
     <h2>{lesson.cells}</h2>
     <Artwork src={cells}/>
     <p className="explanation">{lesson.cellsAnswer}</p>
-    <button type="button" className="action" onClick={()=>unlock(sample)}><span>{t[2]} {price(sample)}</span></button>
-  </article>
-  return <article key={month} className="reader-card agenda">
+    <CardActions onClick={()=>unlock(sample)}>{t[2]} {price(sample)}</CardActions>
+  </ReaderCard>
+  return <ReaderCard key={month} className="agenda">
     <div className="month">
       <h1 aria-live="polite">{date(1,{month:'long',year:'numeric'})}</h1>
       <button type="button" aria-label={t[4]} onClick={()=>move(month-1)}><Chevron direction="previous"/></button>
@@ -149,20 +157,19 @@ function Calendar({state,calendar,study,page}){
         {opened&&!canContinue&&<div className="offer" data-ready={ready}>
           {row.slide&&(ready?<div className="slide"><Artwork src={row.slide}/></div>
             :<button className="slide" type="button" aria-label={t[3]} onClick={()=>show(row)}><Artwork src={row.slide}/></button>)}
-          <button type="button" className="action" disabled={ready&&busy} onClick={()=>ready?study(id):unlock(row)}>
+          <CardActions disabled={ready&&busy} onClick={()=>ready?study(id):unlock(row)}>
             {ready?t[1]:price(row)}
-          </button>
+          </CardActions>
         </div>}
       </section>
     })}
-  </article>
+  </ReaderCard>
 }
 
-export default function Schedule({state,active,calendar,study}){
+export default function Schedule({state,active,calendar,study,onExpert}){
   const banks=activeCatalog(state.banks??[])
   const page=useRef(null)
   const screen=useScreen(page,active)
-  const [visited,setVisited]=useState(false)
   useLayoutEffect(()=>{
     if(!active || calendar)return
     const node=page.current
@@ -170,34 +177,21 @@ export default function Schedule({state,active,calendar,study}){
     const save=top=>rememberPage(state,{scheduleTop:top})
     return trackScroll(node,save)
   },[active,calendar,state.bank,state.lang])
-  useLayoutEffect(()=>{if(active)setVisited(true)},[active])
   return <section className="pages schedule" aria-label={state.t[4]} {...screen}>
-    {(visited||active)&&(calendar?<Calendar state={state} calendar={calendar} study={study} page={page}/>
-      :<article className="reader-card agenda">
+    {!screen.hidden&&(calendar?<Calendar state={state} calendar={calendar} study={study} page={page}/>
+      :<AcademicSchedule state={state}
+        settings={state.history.length>0&&<Settings state={state} study={study}/>}
+        tools={state.canChangeLanguage&&(
         <div className="schedule-bar">
           <h1>
             <BankChooser banks={banks} bank={state.bank} lang={state.lang} busy={state.busy} onSelect={study}/>
           </h1>
           <div className="schedule-tools">
-            <Settings state={state} study={study}/>
-            {state.canChangeLanguage && <Globe size={25} className="schedule-language" selected={state.lang}
-              available={state.availableLanguages} disabled={state.busy} onChange={changeLanguage}/>}
+            {(onExpert||state.history.length>0)&&<Settings state={state} study={study} onExpert={onExpert}/>}
+            <Globe size={25} className="schedule-language" selected={state.lang}
+              available={state.availableLanguages} disabled={state.busy} onChange={changeLanguage}/>
           </div>
         </div>
-        <div className="schedule-content">
-          {state.dates?.map((date,i)=><section className="exam-date" key={date}>
-            <h2>{state.t[i+6]}</h2><bdi dir="ltr">{date}</bdi>
-          </section>)}
-          {[...new Set(banks.map(bank=>bank.program))].map(program=>
-            <section key={program} className="course-list">
-              <h2>{programTitle(program,state.lang)}</h2>
-              {banks.filter(bank=>bank.program===program).map(bank=>
-                <button type="button" key={bank.id} disabled={state.busy} onClick={()=>study(bank.id)}>
-                  <span><bdi>{bank.title}</bdi><small>{state.t[2]} {bank.year} · {state.t[3]} {bank.semester}</small></span>
-                  <Chevron/>
-                </button>)}
-            </section>)}
-        </div>
-      </article>)}
+        )}/>)}
   </section>
 }

@@ -80,6 +80,8 @@ test('student lease permits offline answers until four hours and rechecks on rec
   await reader.reconnect()
   assert.equal(reader.snapshot().screen,'reconnect')
   assert.deepEqual(reader.snapshot().history,[])
+  assert.equal(reader.studyRound(),null)
+  assert.deepEqual(reader.studyIndex(),[])
   assert.deepEqual(reader.practiceTicket(),[])
   reachable=true
   events.dispatchEvent(new Event('online'))
@@ -89,6 +91,8 @@ test('student lease permits offline answers until four hours and rechecks on rec
   events.dispatchEvent(new Event('online'))
   await reader.reconnect()
   assert.equal(reader.snapshot().screen,'license')
+  assert.equal(reader.studyRound(),null)
+  assert.deepEqual(reader.studyIndex(),[])
   assert.deepEqual(reader.practiceTicket(),[])
   assert.equal(calls,5)
   denied=false
@@ -189,6 +193,8 @@ test('illustrated Study turns share the chat lease, resolve on reload and stay o
   const reader=await import('./reader.js?illustrations')
   await reader.start(false,session,lessonEntries)
   assert.deepEqual(reader.snapshot().history,[])
+  assert.ok(bank.includes(reader.studyRound().question))
+  assert.deepEqual(reader.studyIndex(),bank.map(({id,q})=>({id,q,illustrated:false})))
   assert.deepEqual(reader.practiceTicket(['1.2','2.4']),[bank[1],bank[0]])
   assert.deepEqual(new Set(reader.practiceTicket()),new Set(bank))
   assert.deepEqual(new Set(reader.practiceTicket(['illustration/arm'])),new Set(bank))
@@ -209,6 +215,31 @@ test('illustrated Study turns share the chat lease, resolve on reload and stay o
   assert.equal(bank.length,2)
 })
 
+test('a standard reviewer studies only the authorized exam without review metadata or operator calls',async t=>{
+  globalThis.window=new EventTarget()
+  globalThis.document=Object.assign(new EventTarget(),{documentElement:{}})
+  globalThis.location={hash:'',search:''}
+  const reader=await import('./reader.js?reviewer-study')
+  const {studentSession}=await import('../react/expert/session.js')
+  const exam={exam:'course',title:{ru:'Тест',en:'Test',ar:'اختبار'},lang:'ru',expiresAt:Date.now()/1000+60,
+    cards:[{id:'1.2',q:{ru:'Вопрос',en:'Question',ar:'سؤال'},a:{ru:'Ответ',en:'Answer'},review:{verdict:'ok',comment:'note'}}]}
+  const current={verified:true,canChat:false,exam}
+  const adapter=studentSession({snapshot:()=>current},{ru:[],en:[]},'ru',()=>{},{bank:'other',lang:'ar'})
+  t.after(()=>reader.leaveChat(adapter))
+  assert.equal(adapter.chatSecret,undefined)
+  await reader.start(false,adapter)
+  assert.equal(reader.snapshot().screen,'reader')
+  assert.equal(reader.snapshot().bank,'course')
+  assert.deepEqual(reader.snapshot().availableLanguages,['ru','en'])
+  assert.equal(reader.studyQuestion('course/1.2').a,'Ответ')
+  assert.equal(reader.studyQuestion('course/1.2').review,undefined)
+  await reader.changeLanguage('en')
+  assert.equal(reader.practiceTicket()[0].a,'Answer')
+  await assert.rejects(adapter.api('/state',{bank:'other'}))
+  current.locked=true
+  await assert.rejects(adapter.api('/state',{bank:'course'}))
+})
+
 test('W chat changes language and bank without changing licensed device storage',async t=>{
   globalThis.window=new EventTarget()
   globalThis.document=Object.assign(new EventTarget(),{documentElement:{}})
@@ -224,17 +255,22 @@ test('W chat changes language and bank without changing licensed device storage'
     }}
   t.after(()=>reader.leaveChat(adapter))
   await reader.start(false,adapter)
+  const drawn=reader.studyRound().question
   reader.search('draft')
   await reader.changeLanguage('ar')
+  assert.equal(reader.studyQuestion(drawn.id).a,'ar')
   assert.equal(reader.snapshot().query,'')
   assert.equal(document.documentElement.dir,'rtl')
   await reader.chooseBank('second')
+  assert.equal(reader.studyQuestion(drawn.id),undefined)
   assert.equal(reader.practiceTicket()[0].id,'second/1')
   assert.equal(reader.practiceTicket()[0].a,'ar')
   await reader.changeLanguage('fa')
   assert.equal(reader.practiceTicket()[0].a,'fa')
   assert.equal(document.documentElement.dir,'rtl')
   reader.leaveChat(adapter)
+  assert.equal(reader.studyRound(),null)
+  assert.deepEqual(reader.studyIndex(),[])
   assert.deepEqual(reader.practiceTicket(),[])
 })
 

@@ -1,3 +1,9 @@
+// Shared by preview content and answer tint, including a canceled drag.
+export function previewStrength(distance){
+  const fraction=Math.min(1,Math.max(0,(Math.abs(distance)-12)/84))
+  return fraction*fraction*(3-2*fraction)
+}
+
 // Positive travel pulls the previous face in. Negative travel moves the front face out.
 export function edgePull(distance){
   const travel=Math.abs(distance)
@@ -18,6 +24,14 @@ export function panPose(distance,width,available){
   const back=step===-1 && allowed
   return {step,back:back ? Math.min(distance,width+8) : 0,
     front:back ? 0 : allowed ? distance : edgePull(distance)}
+}
+
+// A backward drag brings the previous card in over the stationary front.
+// Both the drag preview and its released layer start from this position.
+export function returnPosition(distance,width,viewport,direction){
+  const span=width+8
+  const gutter=Math.max(0,(viewport-width)/2)
+  return direction*Math.min(0,(distance/span-1)*(span+gutter))
 }
 
 // Use the last stretch of a touch drag. A held card releases from rest.

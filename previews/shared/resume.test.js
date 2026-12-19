@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {restorePosition,rememberPosition,trackScroll} from './resume.js'
+import {restorePosition,rememberPosition,keepTabPosition,trackScroll,openStudyEntry,trackStudyEntry} from './resume.js'
+import {reviewTab,setReviewTab,usesExpertReader} from '../react/expert/mode.js'
 import {rememberPage,savedPage} from '../react/student/page.js'
 
 function browser(){
@@ -23,30 +24,135 @@ function browser(){
   return {data,reopen,login}
 }
 
-test('fresh browser opens W Chat with the same ticket and a working Back entry',async()=>{
+test('one Back returns the deck to its row after turns, a flip and reload',async()=>{
+  const {login,reopen,data}=browser()
+  const stack=reopen(),cache=login('one'),bank={bank:'course',lang:'ru'}
+  await restorePosition(cache,true)
+  rememberPage(bank,{topics:{top:606}})
+  openStudyEntry()
+  rememberPage(bank,{studyCard:{id:'a'}})
+  const studyCard={id:'b',revealed:true,top:246}
+  rememberPage(bank,{studyCard,study:{count:3}})
+  await restorePosition(cache,true)
+  openStudyEntry()
+  assert.equal(stack.length,2)
+  assert.equal(stack[0].studentPage.studyCard,null)
+  assert.equal(data.get('one').studyDeck,undefined)
+  const changes=[],deck=history.state
+  const stop=trackStudyEntry(card=>changes.push(card))
+  const pop=()=>window.dispatchEvent(Object.assign(new Event('popstate'),{state:history.state}))
+  history.back()
+  pop()
+  keepTabPosition()
+  assert.deepEqual(changes,[null])
+  assert.equal(savedPage(bank).topics.top,606)
+  assert.equal(savedPage(bank).study.count,3)
+  rememberPage(bank,{studyCard:null})
+  history.pushState(deck)
+  pop()
+  assert.deepEqual(changes,[null,studyCard])
+  stop()
+  history.back()
+  pop()
+  assert.equal(changes.length,2)
+})
+
+test('a fresh tab restores Student without an Expert history entry or a shared mode',async()=>{
   const {reopen,data,login}=browser()
   const cache=login('one')
   await restorePosition(cache,true)
   rememberPosition({home:'a',subject:'b',expertLanguage:'ar',listTop:211})
-  rememberPosition({chat:true},true)
+  rememberPosition({reviewMode:true})
   const bank={bank:'histology',lang:'fa'}
   const ticket={ids:['a','b','c'],queue:[0,1,2],number:1,until:15000}
   rememberPage(bank,{tab:1,ticket,examTop:105})
   assert.equal(data.size,1)
+  assert.equal(history.state.reviewMode,true)
+  assert.equal(data.get('one').reviewMode,undefined)
+  // A bookmark from an older client can carry either mode.
+  data.get('one').chat=true
   const stack=reopen()
   await restorePosition(cache,true)
-  assert.equal(history.state.chat,true)
+  assert.equal(history.state.reviewMode,undefined)
   assert.deepEqual(savedPage(bank),{...bank,tab:1,ticket,examTop:105})
   await restorePosition(cache,true)
-  assert.equal(stack.length,2)
-  history.back()
-  rememberPosition()
+  assert.equal(stack.length,1)
+  data.get('one').chat=false
   reopen()
   await restorePosition(cache,true)
-  assert.equal(history.state.chat,false)
+  assert.equal(history.state.reviewMode,undefined)
   assert.equal(history.state.subject,'b')
   assert.equal(history.state.listTop,211)
   assert.equal(history.state.expertLanguage,'ar')
+})
+
+test('reviewing is an opt-in for one tab and one grant, never a new Back entry',async()=>{
+  const {reopen,login}=browser()
+  const cache=login('one')
+  const storage=()=>{
+    const data=new Map()
+    return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}
+  }
+  const first=globalThis.sessionStorage=storage()
+  const stack=reopen()
+  await restorePosition(cache,true)
+  assert.equal(reviewTab(),false)
+  setReviewTab(true)
+  await restorePosition(cache,true)
+  assert.ok(reviewTab())
+  assert.equal(stack.length,1)
+  const firstTab=history
+  globalThis.sessionStorage=storage()
+  reopen()
+  await restorePosition(cache,true)
+  assert.equal(reviewTab(),false)
+  globalThis.sessionStorage=first
+  globalThis.history=firstTab
+  assert.ok(reviewTab())
+  await restorePosition(login('other'),true)
+  assert.equal(reviewTab(),false)
+  delete globalThis.sessionStorage
+})
+
+test('Back across a legacy mode entry preserves the Student answer and never crosses grants',async()=>{
+  const {login}=browser()
+  const cache=login('one')
+  await restorePosition(cache,true)
+  rememberPosition({home:'a',chat:false})
+  history.pushState({...history.state,chat:true})
+  const studyCard={id:'a/1',revealed:true,top:720}
+  const bank={bank:'a',lang:'ru'}
+  rememberPage(bank,{studyCard})
+  history.back()
+  keepTabPosition()
+  await restorePosition(cache,true)
+  assert.equal(reviewTab(),false)
+  assert.deepEqual(savedPage(bank).studyCard,studyCard)
+  history.replaceState({resumeSlot:'two'})
+  keepTabPosition()
+  assert.deepEqual(history.state,{resumeSlot:'two'})
+})
+
+test('a different tab signing in as a reviewer does not replace a student license',async t=>{
+  const {login}=browser()
+  await restorePosition(login('licensed'))
+  rememberPage({bank:'biology',lang:'en'},{tab:0})
+  globalThis.localStorage={getItem:()=> 'expert'}
+  t.after(()=>{delete globalThis.localStorage})
+  assert.equal(usesExpertReader(''),false)
+  assert.equal(usesExpertReader('#expert=explicit'),true)
+  assert.equal(reviewTab(),false)
+})
+
+test('switches still use the current history entry when tab storage is unavailable',async()=>{
+  const {login}=browser()
+  const cache=login('one')
+  await restorePosition(cache,true)
+  setReviewTab(true)
+  await restorePosition(cache,true)
+  assert.equal(reviewTab(),true)
+  setReviewTab(false)
+  assert.equal(reviewTab(),false)
 })
 
 test('expert card and student pages remain independent across logins',async()=>{
