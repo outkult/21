@@ -1,11 +1,11 @@
 .expert{min-height:100dvh;background:var(--paper);color:var(--ink)}
-.expert{--review-gutter:clamp(20px,4vw,42px)}
+.expert,.study-focus,.review-bar{--review-page-gap:22px;--review-gutter:clamp(20px,4vw,42px)}
 .review-bar{display:block;min-height:0;padding:0}
 .review-bar-inner{max-width:1000px;margin:auto;padding:calc(env(safe-area-inset-top) + clamp(16px,3vw,28px)) var(--review-gutter) 10px}
 .review-bar::after{height:28px}
 .review-actions [aria-pressed=true]{background:var(--wash);color:var(--leaf)}
 .review-page{max-width:760px;margin:auto;padding:clamp(20px,4vw,42px)}
-.review-page{position:relative;padding-top:22px}.review-list{display:flow-root;position:relative}.subject-questions{display:flow-root}.subject-questions[inert]{position:absolute;inset:0 0 auto;max-height:100dvh;overflow:clip;pointer-events:none}.subject-questions>.review-section:first-child{margin-block-start:12px}
+.review-page{position:relative;padding-top:var(--review-page-gap)}.review-list{display:flow-root;position:relative}.subject-questions{display:flow-root}.subject-questions[inert]{position:absolute;inset:0 0 auto;max-height:100dvh;overflow:clip;pointer-events:none}.subject-questions>.review-section:first-child{margin-block-start:12px}
 .review-heading h1,.review-page h1,.review-section h2{font:var(--reader-title);letter-spacing:normal;text-wrap:pretty}
 .review-count,.review-page small{color:var(--muted);font-size:13px}.review-count{margin:0;margin-inline-start:auto;text-align:end;font-variant-numeric:tabular-nums}
 .review-heading{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:4px}
@@ -14,14 +14,15 @@
 .review-title-slot{min-width:0;overflow:hidden}
 .review-title-track{display:block}
 .review-card-title{display:grid}
-.review-card-title>bdi{grid-area:1/1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.review-card-title .review-title-label{animation:none;overflow:hidden;text-overflow:ellipsis}
+.review-card-title>bdi{grid-area:1/1;min-width:0;overflow-wrap:anywhere}
+.review-title-slot:has(.review-card-title){height:auto;overflow:visible}
+.review-card-title .review-title-label{animation:none}
 .review-title-track bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .review-count{display:grid;align-items:center;justify-items:end}
 .review-count>span{grid-area:1/1}
 .review-count .count-width{visibility:hidden}
 .review-heading .review-count{white-space:nowrap;margin:0;text-align:end}
-.expert[dir="rtl"] .review-back-icon svg{transform:scaleX(-1)}
+.review-bar:dir(rtl) .review-back-icon svg{transform:scaleX(-1)}
 .expert[dir="rtl"] .review-progress span{transform-origin:right}
 .review-progress{height:4px;margin-top:16px;border-radius:4px;overflow:hidden;background:var(--line)}
 .review-progress span{display:block;width:100%;height:100%;transform-origin:left;background:var(--leaf)}
@@ -64,7 +65,7 @@
 .verdict{text-align:center;color:var(--muted)}.verdict.ok{color:var(--approval-ink)}.verdict.fix{color:var(--revision-ink);font-weight:700}
 .review-heading h1{display:flex;align-items:center}
 .review-back-slot{display:flex;width:0;opacity:0;overflow:hidden;flex:none}
-.expert[data-reading] .review-back-slot{width:var(--tap);opacity:1}
+.review-bar[data-reading] .review-back-slot{width:var(--tap);opacity:1}
 .review-heading h1{min-height:var(--tap)}
 @media(prefers-reduced-motion:no-preference){
  .review-back-slot{transition:width .52s cubic-bezier(.2,.65,.25,1),opacity .38s ease}
@@ -84,7 +85,7 @@
 .review-verdict,.review-verdict>span,.verdict-label{text-decoration:none}
 .review-heading .review-count{min-height:var(--tap);line-height:1.2}
 @media(max-width:500px){
- .expert[data-reading] .review-back-slot,.review-back-icon{width:30px}
+ .review-bar[data-reading] .review-back-slot,.review-back-icon{width:30px}
 }
 .review-bar:has(.review-back:active) .review-heading{opacity:.72}
 .review-bar:has(.review-back:disabled) .review-back-icon{opacity:.35}
@@ -129,7 +130,8 @@ html:has(.expert[data-reading])::-webkit-scrollbar{display:none}
 
 }
 
-.review-stage{position:relative;z-index:4;display:grid;align-content:center;min-height:var(--reading-space,0px)}
+.review-stage,.study-viewport{position:relative;z-index:4}
+.review-stage{display:grid;align-content:center;min-height:var(--reading-space,0px)}
 .review-stage[inert] .review-card[style*="--review-exit-pose"]{transform:var(--review-exit-pose)!important;visibility:var(--review-exit-visibility)}
 .review-deck{position:relative;z-index:4;isolation:isolate}
 .review-list[data-restored] .review-section h2{animation:none}

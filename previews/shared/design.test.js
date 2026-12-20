@@ -51,7 +51,6 @@ test('one stationary deck owns shadow, height and drag opacity in both modes',()
   assert.match(shared,/\[data-previewing\][^{]*review-card-content[^{]*card-answer[^}]*var\(--preview-opacity/)
   assert.doesNotMatch(study,/study-return|--fold-scale|box-shadow|[;{]visibility:hidden/)
   assert.match(study,/min-height:max\(100%,100cqh\)/)
-  assert.match(study,/\.card-side \.action\.secondary\{background:var\(--answer-action\)/)
 })
 
 test('Study and Expert share the question band and keep their card shadows',()=>{
@@ -65,4 +64,33 @@ test('Study and Expert share the question band and keep their card shadows',()=>
   assert.doesNotMatch(study,/rotateY|backface-visibility|answer-side/)
   assert.match(shared,/\.reader-card,\.study-card,\.revision-paper\{[^}]*box-shadow:var\(--card-shadow\)/)
   assert.doesNotMatch(shared,/--card-lift|\.card-deck \.reader-card\{[^}]*transition:--card-fill/)
+})
+
+test('interface copy never uses dot separators',()=>{
+  for(const source of ['<span>Сегодня · 3</span>',"items.join(' • ')",'<p>A &middot; B</p>'])
+    assert.throws(()=>checkDesign('Title.jsx',source),/dot separators/)
+})
+
+test('the Study page scrolls over the same header layer as Expert',()=>{
+  const expert=readFileSync(new URL('../react/expert/review.css',import.meta.url),'utf8')
+  const study=readFileSync(new URL('../react/student/study.css',import.meta.url),'utf8')
+  assert.match(expert,/\.review-stage,\.study-viewport\{[^}]*z-index:4/)
+  assert.match(study,/margin-block:calc\(-1 \* var\(--header-height\)\) 0/)
+  assert.match(study,/padding-top:calc\(var\(--header-height\) \+ var\(--page-top\)\)/)
+})
+
+test('Study rows use the full pager width and scroll horizontally within it',()=>{
+  const css=postcss.parse(readFileSync(new URL('../react/student/study.css',import.meta.url),'utf8'))
+  const rules=new Map()
+  css.walkDecls(({parent,prop,value})=>rules.set(parent.selector+' '+prop,value))
+  assert.equal(rules.get('.topic-map width'),'100%')
+  assert.equal(rules.get('.topic-map max-width'),undefined)
+  assert.equal(rules.get('.topic-row display'),'grid')
+  const columns=[]
+  css.walkRules('.topic-row',row=>row.walkDecls('grid-template-columns',decl=>{
+    columns.push([row.parent.params,decl.value])
+  }))
+  assert.deepEqual(columns,[[undefined,'minmax(0,1fr)'],['(min-width:1024px)','320px minmax(0,1fr)']])
+  assert.equal(rules.get('.topic-rail overflow'),'auto')
+  assert.equal(rules.get('.topic-rail scroll-padding-inline'),'var(--rail-inset)')
 })

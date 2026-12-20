@@ -1,3 +1,4 @@
+import {ReviewHeader,ReviewTitle,CenteredLabel,sectionTitles} from './ReviewHeader'
 import ReaderCard,{ReaderScreen} from '../ReaderCard'
 import CardActions,{CardButton} from '../CardActions'
 import {AccessMessage} from '../Access'
@@ -24,14 +25,13 @@ import '../../../assets/viewport.js'
 import IllustratedAnswer from './IllustratedAnswer'
 import {CardGlossary, plainEnglish, termText} from './Terms'
 import {keepCountsTogether} from './counts.js'
-import './review.css'
 
 const copy={
-  ru:{sticker:{ok:'одобрено',fix:'правка'},question:'вопрос',unread:'не прочитано',answer:'ответ',list:'все вопросы',ok:'все верно',fix:'нужна правка',pending:'без оценки',done:'проверено',comment:'комментарий',save:'сохранить',prev:'назад',next:'далее',locked:'доступ закрыт',network:'не удалось связаться с сервером',retry:'повторить',conflict:'отзыв изменен на другом устройстве',remote:'принять сохраненный отзыв',mine:'сохранить мой комментарий',sections:['Общие вопросы','Опорно-двигательный аппарат','Внутренние органы','Эндокринная и иммунная системы','Сердечно-сосудистая система','Нервная система и органы чувств']},
-  en:{sticker:{ok:'approved',fix:'revision'},question:'question',unread:'unread',answer:'answer',list:'all questions',ok:'correct',fix:'needs revision',pending:'unreviewed',done:'reviewed',comment:'comment',save:'save',prev:'previous',next:'next',locked:'access closed',network:'could not reach the server',retry:'retry',conflict:'feedback changed on another device',remote:'use saved feedback',mine:'save my comment',sections:['General','Locomotor system','Internal organs','Endocrine and immune systems','Cardiovascular system','Nervous system and senses']},
-  fr:{sticker:{ok:'approuvé',fix:'à corriger'},question:'question',unread:'non lu',answer:'réponse',list:'toutes les questions',ok:'correct',fix:'à corriger',pending:'sans avis',done:'vérifiées',comment:'commentaire',save:'enregistrer',prev:'précédente',next:'suivante',locked:'accès fermé',network:'connexion au serveur impossible',retry:'réessayer',conflict:'avis modifié sur un autre appareil',remote:'utiliser l’avis enregistré',mine:'garder mon commentaire',sections:['Généralités','Appareil locomoteur','Organes internes','Systèmes endocrinien et immunitaire','Système cardiovasculaire','Système nerveux et organes des sens']},
-  fa:{sticker:{ok:'تأیید شد',fix:'نیاز به اصلاح'},question:'پرسش',unread:'خوانده‌نشده',answer:'پاسخ',list:'همهٔ پرسش‌ها',ok:'درست است',fix:'نیاز به اصلاح',pending:'بررسی‌نشده',done:'بررسی‌شده',comment:'نظر',save:'ذخیره',prev:'قبلی',next:'بعدی',locked:'دسترسی بسته است',network:'ارتباط با سرور برقرار نشد',retry:'تلاش دوباره',conflict:'نظر در دستگاه دیگری تغییر کرده است',remote:'استفاده از نظر ذخیره‌شده',mine:'ذخیرهٔ نظر من',sections:['کلیات','دستگاه حرکتی','اندام‌های داخلی','دستگاه‌های درون‌ریز و ایمنی','دستگاه قلبی‌عروقی','دستگاه عصبی و اندام‌های حسی']},
-  ar:{sticker:{ok:'معتمد',fix:'للتعديل'},question:'السؤال',unread:'غير مقروء',answer:'الإجابة',list:'كل الأسئلة',ok:'صحيح',fix:'يحتاج إلى تعديل',pending:'لم يراجع بعد',done:'تمت مراجعة',comment:'تعليق',save:'حفظ',prev:'السابق',next:'التالي',locked:'انتهى الوصول',network:'تعذر الاتصال بالخادم',retry:'إعادة المحاولة',conflict:'تم تعديل المراجعة على جهاز آخر',remote:'استخدام المراجعة المحفوظة',mine:'الاحتفاظ بتعليقي',sections:['أسئلة عامة','الجهاز الحركي','الأعضاء الداخلية','جهاز الغدد الصماء والجهاز المناعي','الجهاز القلبي الوعائي','الجهاز العصبي وأعضاء الحس']},
+  ru:{sticker:{ok:'одобрено',fix:'правка'},question:'вопрос',unread:'не прочитано',answer:'ответ',ok:'все верно',fix:'нужна правка',pending:'без оценки',done:'проверено',comment:'комментарий',save:'сохранить',prev:'назад',next:'далее',locked:'доступ закрыт',network:'не удалось связаться с сервером',retry:'повторить',conflict:'отзыв изменен на другом устройстве',remote:'принять сохраненный отзыв',mine:'сохранить мой комментарий'},
+  en:{sticker:{ok:'approved',fix:'revision'},question:'question',unread:'unread',answer:'answer',ok:'correct',fix:'needs revision',pending:'unreviewed',done:'reviewed',comment:'comment',save:'save',prev:'previous',next:'next',locked:'access closed',network:'could not reach the server',retry:'retry',conflict:'feedback changed on another device',remote:'use saved feedback',mine:'save my comment'},
+  fr:{sticker:{ok:'approuvé',fix:'à corriger'},question:'question',unread:'non lu',answer:'réponse',ok:'correct',fix:'à corriger',pending:'sans avis',done:'vérifiées',comment:'commentaire',save:'enregistrer',prev:'précédente',next:'suivante',locked:'accès fermé',network:'connexion au serveur impossible',retry:'réessayer',conflict:'avis modifié sur un autre appareil',remote:'utiliser l’avis enregistré',mine:'garder mon commentaire'},
+  fa:{sticker:{ok:'تأیید شد',fix:'نیاز به اصلاح'},question:'پرسش',unread:'خوانده‌نشده',answer:'پاسخ',ok:'درست است',fix:'نیاز به اصلاح',pending:'بررسی‌نشده',done:'بررسی‌شده',comment:'نظر',save:'ذخیره',prev:'قبلی',next:'بعدی',locked:'دسترسی بسته است',network:'ارتباط با سرور برقرار نشد',retry:'تلاش دوباره',conflict:'نظر در دستگاه دیگری تغییر کرده است',remote:'استفاده از نظر ذخیره‌شده',mine:'ذخیرهٔ نظر من'},
+  ar:{sticker:{ok:'معتمد',fix:'للتعديل'},question:'السؤال',unread:'غير مقروء',answer:'الإجابة',ok:'صحيح',fix:'يحتاج إلى تعديل',pending:'لم يراجع بعد',done:'تمت مراجعة',comment:'تعليق',save:'حفظ',prev:'السابق',next:'التالي',locked:'انتهى الوصول',network:'تعذر الاتصال بالخادم',retry:'إعادة المحاولة',conflict:'تم تعديل المراجعة على جهاز آخر',remote:'استخدام المراجعة المحفوظة',mine:'الاحتفاظ بتعليقي'},
 }
 
 const CardText=React.memo(function CardText({card,lang,label}){
@@ -194,32 +194,6 @@ function VerdictIcon({verdict}){
     {verdict==='ok' ? <path d="m4 12 5 5L20 6"/> : <path d="m14 6 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19l-5 1Z"/>}
   </svg>
 }
-let labelMetrics
-function CenteredLabel({className,children}){
-  const ref=useRef(null)
-  useLayoutEffect(()=>{
-    const label=ref.current
-    labelMetrics ??= document.createElement('canvas').getContext('2d')
-    if(!labelMetrics)return
-    function measure(){
-      const style=getComputedStyle(label)
-      labelMetrics.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
-      labelMetrics.direction=style.direction
-      const ink=labelMetrics.measureText(children)
-      // The zero-height inline element sits on this line's actual alphabetic baseline.
-      const box=label.getBoundingClientRect()
-      const baseline=label.firstElementChild.getBoundingClientRect().top-box.top
-      const center=baseline+(ink.actualBoundingBoxDescent-ink.actualBoundingBoxAscent)/2
-      if(box.height && Number.isFinite(center))
-        label.style.setProperty('--label-shift',(box.height/2-center).toFixed(2)+'px')
-    }
-    measure()
-    const observer=new ResizeObserver(measure)
-    observer.observe(label)
-    return ()=>observer.disconnect()
-  },[children])
-  return <span ref={ref} className={'centered-label '+className}><i aria-hidden="true"/>{children}</span>
-}
 function SubjectExamLabel({exam,title,reduced}){
   const measure=useRef(null)
   const [width,setWidth]=useState()
@@ -286,23 +260,15 @@ function ExamHeading({title,sections,section,onSection,exam,lang,onSubject,subje
   const titles=[title,...sections]
   const heading=titles[section || announced]
   const examLabel=<SubjectExamLabel exam={exam} title={title} reduced={reducedMotion}/>
-  return <h1 aria-label={heading}>
-    <span className="review-back-slot" aria-hidden="true"><span className="review-back-icon">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m14 5-7 7 7 7"/></svg>
-    </span></span>
-    {section ? <span ref={slot} className="review-title-slot" aria-hidden="true">
-      <span className="review-card-title"><AnimatePresence initial={false}>
-        <motion.bdi key={section} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
-          transition={{duration:reducedMotion ? 0 : .32,ease:'easeInOut'}}><CenteredLabel className="review-title-label">{titles[section]}</CenteredLabel></motion.bdi>
-      </AnimatePresence></span>
-    </span> : <Subjects catalog={catalog} exam={exam} lang={lang} onSelect={onSubject} open={subjectOpen} setOpen={setSubjectOpen} label={heading}>
+  return <ReviewTitle heading={heading} section={section} reducedMotion={reducedMotion}>
+    {!section && <Subjects catalog={catalog} exam={exam} lang={lang} onSelect={onSubject} open={subjectOpen} setOpen={setSubjectOpen} label={heading}>
       <span ref={slot} className="review-title-slot subject-title-slot" aria-hidden="true">
         <span ref={track} className="review-title-track">
           {titles.map((text,i)=><bdi className="subject-title-row" dir={isRTL(lang) ? 'rtl' : 'ltr'} key={i}>{i===0 ? examLabel : <CenteredLabel className="review-title-label">{text}</CenteredLabel>}<SubjectChevron/></bdi>)}
         </span>
       </span>
     </Subjects>}
-  </h1>
+  </ReviewTitle>
 }
 function ReviewerStudy({session,lang,onExpert}){
   const [adapter]=useState(()=>studentSession(session,translations,lang,onExpert,history.state?.studentPage))
@@ -355,11 +321,8 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
   const sections=useMemo(()=>{
     const exam=s.exam
     if(!exam)return []
-    if(exam.exam!=='histology-year2-2026' && !Object.keys(exam.sections??{}).length)return t.sections
-    const count=Math.max(0,...exam.cards.map(row=>row.section))
-    return Array.from({length:count},(_,i)=>exam.sections?.[i+1]?.[lang] ?? exam.sections?.[i+1]?.en ??
-      (exam.exam==='anatomy-year2-2026' ? t.sections[i] : null) ?? String(i+1))
-  },[s.exam?.cards,s.exam?.sections,lang,t])
+    return sectionTitles(exam.exam,exam.sections,lang,Math.max(0,...exam.cards.map(row=>row.section)))
+  },[s.exam?.cards,s.exam?.sections,lang])
   const [follow,setFollow]=useState(null)
   const [listSection,setListSection]=useState(0)
   const [returnSection,setReturnSection]=useState(null)
@@ -594,8 +557,8 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
     }finally{dismissing.current=false}
   }
   return <div className="expert" dir={isRTL(lang)?'rtl':'ltr'} data-reading={s.card ? true : undefined}>
-    <header className="review-bar"><div className="review-bar-inner">
-      <div className="review-heading">
+    <ReviewHeader lang={lang} onBack={s.card?returnToList:null} disabled={navigationDisabled}
+      progress={<div className="review-progress" role="progressbar" aria-label={t.done} aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={done}><span style={{transform:`scaleX(${done / (cards.length || 1)})`}}/></div>}>
         <ExamHeading exam={s.exam.exam} lang={lang} onSubject={onSubject} onSection={setListSection} catalog={catalog} subjectOpen={subjectOpen} setSubjectOpen={setSubjectOpen} title={title[lang]} sections={sections} section={s.card ? cards[index]?.section : null}/>
         {status}
         <div className="review-count">
@@ -620,9 +583,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
           </button>}
           <Globe className="review-language" selected={lang} available={available} onChange={rememberLanguage}/>
         </div>
-      </div>
-      <div className="review-progress" role="progressbar" aria-label={t.done} aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={done}><span style={{transform:`scaleX(${done / (cards.length || 1)})`}}/></div>
-    </div>{s.card && <button className="review-back" aria-label={t.list} disabled={navigationDisabled} onClick={returnToList}/>}</header>
+    </ReviewHeader>
     <ReaderScreen ref={page} className="review-page" inert={subjectOpen}>
       {selectedFollow && !s.card && <FollowupCard key={selectedFollow.round+':'+selectedFollow.id} row={selectedFollow} lang={lang}
         section={sections[selectedFollow.section-1]} verdictLabel={t[selectedFollow.originalReview.verdict]} number={cards.findIndex(c=>c.id===selectedFollow.id)+1} onBack={leaveFollow} onSave={session.saveFollowup}/>}
@@ -664,7 +625,7 @@ function Review({session,onSubject,retrySubject,previousSubjectScroll}){
             {(editing || s.conflict) && <div className="review-editor">
               <textarea dir="auto" aria-label={t.fix} placeholder={t.fix} ref={commentBox} maxLength={2000} rows={3}
                 readOnly={s.busy} value={s.comment} onChange={e=>session.edit(e.target.value)}/>
-              {s.conflict ? <aside role="alert"><p>{t.conflict}</p><p>{t[s.conflict.verdict||'pending']} · {s.conflict.comment}</p>
+              {s.conflict ? <aside role="alert"><p>{t.conflict}</p><p>{t[s.conflict.verdict||'pending']} — {s.conflict.comment}</p>
                 <CardActions secondary={{label:t.remote,disabled:s.busy,onClick:session.acceptRemote}}
                   disabled={s.busy} onClick={()=>session.keepComment(editing ? 'fix' : undefined)}>{t.mine}</CardActions></aside> :
                 <button className="review-save" aria-label={t.save} disabled={s.busy} onClick={()=>finishComment(true)}><VerdictIcon verdict="ok"/></button>}

@@ -12,11 +12,11 @@ import {savedPage,rememberPage} from './page'
 import './exam.css'
 
 const copy={
-  ru:['Тяните билет','3 вопроса · 20 минут','Вытянуть билет','Билет','Проверить себя','из'],
-  en:['Draw a ticket','3 questions · 20 minutes','Draw ticket','Ticket','Check myself','of'],
-  fr:['Tirez un sujet','3 questions · 20 minutes','Tirer un sujet','Sujet','Me corriger','sur'],
-  fa:['یک برگه بردارید','۳ سوال · ۲۰ دقیقه','یک برگه بردارید','برگه','مرور پاسخ‌ها','از'],
-  ar:['اسحب بطاقة','٣ أسئلة · ٢٠ دقيقة','اسحب بطاقة','بطاقة','راجع إجاباتي','من'],
+  ru:['Тяните билет','3 вопроса за 20 минут','Вытянуть билет','Билет','Проверить себя','из'],
+  en:['Draw a ticket','3 questions in 20 minutes','Draw ticket','Ticket','Check myself','of'],
+  fr:['Tirez un sujet','3 questions en 20 minutes','Tirer un sujet','Sujet','Me corriger','sur'],
+  fa:['یک برگه بردارید','۳ سوال در ۲۰ دقیقه','یک برگه بردارید','برگه','مرور پاسخ‌ها','از'],
+  ar:['اسحب بطاقة','٣ أسئلة في ٢٠ دقيقة','اسحب بطاقة','بطاقة','راجع إجاباتي','من'],
 }
 
 
@@ -42,7 +42,7 @@ function Results({lang,number,score,onRetry,onDraw}){
       </svg>
     </div>
     <CardActions onClick={onDraw} secondary={missed>0&&{
-      label:repeat+' · '+missed.toLocaleString(lang),onClick:onRetry,
+      label:repeat+' ('+missed.toLocaleString(lang)+')',onClick:onRetry,
     }}>{another}</CardActions>
   </ReaderCard>
 }

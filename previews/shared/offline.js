@@ -24,6 +24,12 @@ export async function offlineStore(secret) {
   const clear = bank => transaction('readwrite',store => store.delete(slot(bank)))
   return {
     resumeSlot:id,
+    async completedCards(bank){
+      const prefix=id+'/study/'+bank+'/'
+      const keys=await transaction('readonly',store=>store.getAllKeys(IDBKeyRange.bound(prefix,prefix+'\uffff')))
+      return keys.map(key=>key.slice(prefix.length))
+    },
+    completeCard:(bank,card)=>transaction('readwrite',store=>store.put(true,id+'/study/'+bank+'/'+card)),
     position:()=>transaction('readonly',store=>store.get(id+'/position')),
     savePosition:view=>transaction('readwrite',store=>store.put(view,id+'/position')),
     clear,

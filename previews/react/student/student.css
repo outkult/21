@@ -100,7 +100,7 @@
   scroll-padding-bottom:var(--clearance);
 }
 .student .pages::-webkit-scrollbar{display:none}
-.student :is(.study-heading span,.exam h1,.duration,.exam .ticket-heading span,.agenda .exam-date h2,.course-list small,.chat-settings button,.chat-settings h2){
+.student :is(.exam h1,.duration,.exam .ticket-heading span,.agenda .exam-date h2,.course-list small,.chat-settings button,.chat-settings h2){
   text-transform:lowercase;
 }
 /* Limit the reading measure inside each page. The moving track gets the entire viewport. */

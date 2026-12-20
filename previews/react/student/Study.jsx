@@ -4,7 +4,7 @@ import {TabIcon,tabLabels} from './Navigation'
 import CardPage from './CardPage'
 import CardActions from '../CardActions'
 import React,{useLayoutEffect,useRef,useState,useMemo,useCallback} from 'react'
-import {studyIndex,studyQuestion} from '../../shared/reader'
+import {studyIndex,studyQuestion,completedCards,completeCard} from '../../shared/reader'
 import {flushSync} from 'react-dom'
 import {useDeckMotion} from '../CardStack'
 import {topicRows,ratedCard} from './topics'
@@ -18,11 +18,11 @@ import useScreen from './useScreen'
 import './study.css'
 
 const copy={
-  ru:['Сегодня','Нет доступных вопросов'],
-  en:['Today','No questions available'],
-  fr:['Aujourd’hui','Aucune question disponible'],
-  ar:['اليوم','لا توجد أسئلة متاحة'],
-  fa:['امروز','سوالی در دسترس نیست'],
+  ru:'Нет доступных вопросов',
+  en:'No questions available',
+  fr:'Aucune question disponible',
+  ar:'لا توجد أسئلة متاحة',
+  fa:'سوالی در دسترس نیست',
 }
 
 function Intro({lang,onStart}){
@@ -51,11 +51,16 @@ export default function Study({state,active}){
 function Topics({state,active,screen}){
   const {bank,lang}=state
   const subject=state.banks?.find(row=>row.id===bank)?.title || state.term
-  const [today,empty]=copy[lang]
+  const empty=copy[lang]
   const [saved]=useState(()=>savedPage(state))
   const [resume]=useState(()=>restoreStudy(saved.studyCard,studyQuestion))
+  const [done,setDone]=useState(()=>new Set())
+  useLayoutEffect(()=>{
+    let live=true
+    completedCards().then(ids=>{if(live&&ids.length)setDone(old=>new Set([...old,...ids]))})
+    return ()=>{live=false}
+  },[bank])
   const [id,select]=useState(resume?.round.question.id??null)
-  const [progress,setProgress]=useState(saved.study)
   const map=useRef(null),layer=useRef(null)
   const motion=useDeckMotion()
   const {reduced}=motion
@@ -75,13 +80,11 @@ function Topics({state,active,screen}){
   const index=cards.findIndex(c=>c.id===id)
   const current=cards[index]
   const question=current&&studyQuestion(id)
-  const day=new Date().toDateString()
-  const count=progress?.day===day?progress.count:0
   function save(top){
     bookmark.current.top=top
     const {queue,resumeId}=bookmark.current
     const studyCard=question?{...studyBookmark({question,queue},top),resumeId}:null
-    rememberPage(state,{study:progress,studyCard})
+    rememberPage(state,{studyCard})
   }
   useLayoutEffect(()=>{
     if(!question){save(0);return}
@@ -91,7 +94,7 @@ function Topics({state,active,screen}){
     focusPage.current=false
     save(node.scrollTop)
     return trackScroll(node,save)
-  },[id,lang,progress,index,screen.ref,reduced])
+  },[id,lang,index,screen.ref,reduced])
   // Zooming across a row boundary briefly exposes the actual scrollable overview.
   const navigate=useCallback(async (next,rating=null,restored=null)=>{
     if(busy.current||!map.current)return
@@ -120,7 +123,6 @@ function Topics({state,active,screen}){
         resumeId:restored?.resumeId??rating?.resumeId,top:restored?.top??0}
       function show(){
         focusPage.current=true
-        if(rating)setProgress(old=>({day,count:old?.day===day?old.count+1:1}))
         select(target.id)
       }
       if(!current||across){
@@ -132,7 +134,7 @@ function Topics({state,active,screen}){
       busy.current=false
       pendingHistory.current?.()
     }
-  },[cards,current,index,reduced,day])
+  },[cards,current,index,reduced])
   useLayoutEffect(()=>{
     if(!active)return
     if(current&&!busy.current)openStudyEntry()
@@ -158,15 +160,18 @@ function Topics({state,active,screen}){
     if(!fromPan)motion.beginMotion()
     return navigate(index+delta)
   }
-  function rate(again){
+  function rate(){
+    if(busy.current)return
+    completeCard(id)
+    setDone(old=>new Set(old).add(id))
     const {queue,resumeId}=bookmark.current
-    const result=ratedCard(cards,index,again,queue,resumeId)
+    const result=ratedCard(cards,index,false,queue,resumeId)
     motion.beginMotion()
     navigate(result.index,result)
   }
   if(!cards.length)return <CardPage screen={screen}><ReaderCard><h2 role="status">{empty}</h2></ReaderCard></CardPage>
   return <div className="study-stack topic-study" inert={!active} aria-hidden={!active||undefined}>
-    <TopicMap state={state} rows={rows} subject={subject} today={today} count={count} open={navigate} map={map} hidden={!!question}/>
-    {question&&<StudyDeck {...{state,active,screen,layer,current,move,close,rate,busy,motion,today,count}}/>}
+    <TopicMap state={state} rows={rows} done={done} subject={subject} open={navigate} map={map} hidden={!!question}/>
+    {question&&<StudyDeck {...{state,active,screen,layer,current,move,close,rate,busy,motion,subject}}/>}
   </div>
 }

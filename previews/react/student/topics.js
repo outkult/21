@@ -109,7 +109,9 @@ export function topicRows(cards,bank,lang,title){
     }
     const row=rows.get(key)
     const highlighted=bank==='anatomy-year2-2026'&&demoCards.has(card.id.split('/').at(-1))
-    row.cards.push({...card,highlighted,number:row.cards.length+1})
+    // Older Anatomy bundles encode the Expert section in the question ID.
+    const anatomySection=bank==='anatomy-year2-2026'&&range ? index : undefined
+    row.cards.push({...card,anatomySection,highlighted,number:row.cards.length+1})
   }
   return [...rows.values()]
 }

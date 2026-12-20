@@ -26,7 +26,7 @@ function Exams({exams,lang}){
       <div>
         <h2>{subjectName(subject,lang)}</h2>
         {times.map(([start,room,part])=><p key={start+room+part}>
-          {part&&<>{subgroup[lang]} {part} · </>}<bdi dir="ltr">{start} · {room}</bdi>
+          {part&&<>{subgroup[lang]} {part}, </>}<bdi dir="ltr">{start}, {room}</bdi>
         </p>)}
         <p className="countdown">{countdown(date,day,lang)}</p>
       </div>
@@ -50,11 +50,11 @@ export default function AcademicSchedule({state,settings,tools}){
       cancel={group?()=>edit(false):undefined}
       choose={name=>{setGroup(preference.choose(name));edit(false)}}/>:<>
       {admin?<button type="button" className="group-name" onClick={()=>edit(true)}>
-        <bdi dir="ltr">{group} · {years}</bdi>
+        <bdi dir="ltr">{group} ({years})</bdi>
         <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
-      </button>:<bdi className="group-name" dir="ltr">{group} · {years}</bdi>}
+      </button>:<bdi className="group-name" dir="ltr">{group} ({years})</bdi>}
       <Exams exams={exams} lang={lang}/>
     </>}
   </ReaderCard>

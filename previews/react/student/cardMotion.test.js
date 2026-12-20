@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {topicRows} from './topics.js'
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {runnerImport} from 'vite'
@@ -9,10 +10,10 @@ import {renderToStaticMarkup} from 'react-dom/server'
 globalThis.window=new EventTarget()
 window.innerWidth=390
 globalThis.document=new EventTarget()
-const {module:{default:StudyCard}}=await runnerImport(fileURLToPath(new URL('./StudyCard.jsx',import.meta.url)),{
+const {module:{default:StudyCard,StudyDeck}}=await runnerImport(fileURLToPath(new URL('./StudyCard.jsx',import.meta.url)),{
   root:fileURLToPath(new URL('../../',import.meta.url)),
-  plugins:[{name:'markup-only',enforce:'pre',resolveId:id=>id.endsWith('.css')?'\0style':null,
-    load:id=>id==='\0style'?'export default {}':null}]
+  plugins:[{name:'markup-only',enforce:'pre',resolveId:id=>id.endsWith('.css')?'\0style':id==='../../shared/reader'?'\0study':null,
+    load:id=>id==='\0style'?'export default {}':id==='\0study'?'export const studyQuestion=id=>({id,q:"Prompt",a:"Answer"})':null}]
 })
 const {module:{default:CardStack,CardDeck}}=await runnerImport(fileURLToPath(new URL('../CardStack.jsx',import.meta.url)))
 
@@ -50,8 +51,7 @@ for(const lang of ['ru','ar'])test('question, answer and actions share a single 
   assert.doesNotMatch(markup,/flip-side|study-steps|topic-step|Показать ответ|إظهار الإجابة/)
   assert.equal(markup.match(/class="card-actions"/g)?.length,1)
   const buttons=[...markup.matchAll(/<button[^>]* class="(action[^"]*)">([^<]+)<\/button>/g)]
-  const labels=lang==='ru'?['Повторить','Знаю']:['أراجعها','أعرفها']
-  assert.deepEqual(buttons.map(b=>b.slice(1)),[['action secondary',labels[0]],['action',labels[1]]])
+  assert.deepEqual(buttons.map(b=>b.slice(1)),[['action',lang==='ru'?'Запомнил':'أعرفها']])
 })
 
 test('animated answers show their labels without playback or visibility controls',()=>{
@@ -88,12 +88,11 @@ test('Exam keeps answers off the timed ticket and uses the Study band during rev
   assert.match(render(),/question-band.*ticket-heading.*Prompt.*card-answer.*Explanation/)
 })
 
-test('the overview and deck have one shared heading with the same daily count',async()=>{
-  const {module:{StudyHeading}}=await runnerImport(fileURLToPath(new URL('./TopicMap.jsx',import.meta.url)))
-  const render=close=>renderToStaticMarkup(createElement(StudyHeading,{title:'Upper limb',lang:'en',today:'Today',count:3,close}))
-  for(const heading of [render(),render(()=>{})]){
-    assert.match(heading,/class="study-heading"><h1>.*Upper limb.*<\/h1><span>Today · 3<\/span>/)
-  }
-  assert.doesNotMatch(render(),/button/)
-  assert.match(render(()=>{}),/button class="topic-back"/)
+test('Study uses the Expert section title and back control without a daily counter',async()=>{
+  const [row]=topicRows([{id:'anatomy-year2-2026/2.23',q:'Prompt'}],'anatomy-year2-2026','en','Anatomy')
+  const heading=renderToStaticMarkup(createElement(StudyDeck,{
+    state:{bank:'anatomy-year2-2026',lang:'en'},current:{...row.cards[0],row},
+    screen:{ref:{current:null}},layer:{current:null},active:true,close:()=>{},motion:{reduced:true},busy:{current:false}}))
+  assert.match(heading,/<header class="review-bar".*review-back-icon.*review-card-title.*Locomotor system.*button class="review-back".*card-answer.*Got it/)
+  assert.doesNotMatch(heading,/Today|review-count/)
 })

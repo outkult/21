@@ -1,13 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {edgePull,panOrigin,panPose,previewStrength,returnPosition,touchReleaseSpeed} from './pan.js'
+import {leadingGutter,edgePull,panOrigin,panPose,previewStrength,returnPosition,touchReleaseSpeed} from './pan.js'
 
 test('the previous card enters from the leading edge and the current card leaves by that same edge',()=>{
-  for(const [width,viewport] of [[368,390],[582,1280]])for(const direction of [1,-1]){
+  for(const [width,viewport,inset] of [[368,390,11],[582,1280,349],[582,1280,579]])for(const direction of [1,-1]){
     const back=panPose(100,width,()=>true)
     assert.deepEqual(back,{step:-1,back:100,front:0})
-    const x=travel=>returnPosition(travel,width,viewport,direction)*direction
-    assert.ok(x(0)+width+(viewport-width)/2<0)
+    const left=direction===1?inset:viewport-inset-width
+    const gutter=leadingGutter({left,right:left+width},viewport,direction)
+    assert.equal(gutter,inset)
+    const x=travel=>returnPosition(travel,width,gutter,direction)*direction
+    assert.ok(x(0)+width+inset<0)
     assert.ok(x(0)<x(back.back)&&x(back.back)<0)
     assert.ok(x(width+8)===0)
     assert.deepEqual(panPose(-100,width,()=>true),{step:1,back:0,front:-100})

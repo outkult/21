@@ -26,11 +26,15 @@ export function panPose(distance,width,available){
     front:back ? 0 : allowed ? distance : edgePull(distance)}
 }
 
+// Measure the stationary deck, since the current face may already be moving.
+export function leadingGutter(bounds,viewport,direction){
+  return Math.max(0,direction===1 ? bounds.left : viewport-bounds.right)
+}
+
 // A backward drag brings the previous card in over the stationary front.
 // Both the drag preview and its released layer start from this position.
-export function returnPosition(distance,width,viewport,direction){
+export function returnPosition(distance,width,gutter,direction){
   const span=width+8
-  const gutter=Math.max(0,(viewport-width)/2)
   return direction*Math.min(0,(distance/span-1)*(span+gutter))
 }
 

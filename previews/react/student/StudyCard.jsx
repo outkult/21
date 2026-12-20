@@ -2,7 +2,7 @@ import React,{useCallback,useLayoutEffect,useRef,useState} from 'react'
 import {motion} from 'motion/react'
 import CardStack,{CardDeck,useCardHeight} from '../CardStack'
 import CardPage from './CardPage'
-import {StudyHeading} from './TopicMap'
+import {ReviewHeader,ReviewTitle,sectionTitles} from '../expert/ReviewHeader'
 import {studyQuestion} from '../../shared/reader'
 import {isRTL} from '../expert/languages'
 import {studyGestures} from './studyMotion'
@@ -13,9 +13,11 @@ const interactive='canvas,input,textarea,select,dialog,.diagram,.forearm,.breath
 
 // Topic navigation and pinch are specific to Study. The shared stack
 // owns all card travel, including cancellation, touch release and reversal.
-export function StudyDeck({state,active,screen,layer,current,move,close,rate,busy,today,count,motion:settings}){
-  const {lang}=state
+export function StudyDeck({state,active,screen,layer,current,move,close,rate,busy,subject,motion:settings}){
+  const {lang,bank,sections}=state
   const {row,number}=current
+  const section=studyQuestion(current.id)?.section??current.anatomySection
+  const heading=section ? sectionTitles(bank,sections,lang,section)[section-1] : subject
   const direction=isRTL(lang)?-1:1
   const latest=useRef(null)
   latest.current={move,close}
@@ -37,9 +39,14 @@ export function StudyDeck({state,active,screen,layer,current,move,close,rate,bus
 
   const [height,setHeight]=useState(null)
   const Layer=settings.reduced?'div':motion.div
-  return <div className="study-focus" ref={layer}>
-    <StudyHeading title={row.name} lang={lang} today={today} count={count} close={close}/>
-    <div className="study-viewport">
+  function outside(event){
+    if(event.target===event.currentTarget)close()
+  }
+  return <div className="study-focus" ref={layer} onClick={outside}>
+    <ReviewHeader lang={lang} onBack={close}>
+      <ReviewTitle heading={heading} section={section||bank} reducedMotion={settings.reduced}/>
+    </ReviewHeader>
+    <div className="study-viewport" onClick={outside}>
       <CardDeck className="study-deck" height={height}>
         <CardStack key={settings.reduced?'static':'moving'} className="study-stack" {...settings}
           card={current} cards={row.cards} index={number-1} direction={direction} disabled={!active}
@@ -67,7 +74,7 @@ export default function StudyCard({state,screen,active,front,parked,setHeight,qu
       <div className={front?undefined:'card-clip'}>
         <div className="study-body" ref={content}>
           <Question question={question} lang={lang} bank={bank} active={active}/>
-          <Rating lang={lang} onRate={rate}/>
+          <Rating study lang={lang} onRate={rate}/>
         </div>
       </div>
     </ReaderCard>

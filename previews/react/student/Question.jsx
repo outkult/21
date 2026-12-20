@@ -16,14 +16,16 @@ const labels={
   ar:['أراجعها','أعرفها'],fa:['نیاز به مرور','بلدم'],
 }
 
-export function Rating({lang,onRate}){
+export const remembered={ru:'Запомнил',en:'Got it',fr:'Acquis',ar:'أعرفها',fa:'بلدم'}
+
+export function Rating({lang,onRate,study=false}){
   const [again,known]=labels[lang]
   function rate(again){
     onRate(again)
     haptic('rating')
   }
   return <CardActions onClick={()=>rate(false)}
-    secondary={{label:again,onClick:()=>rate(true)}}>{known}</CardActions>
+    secondary={!study&&{label:again,onClick:()=>rate(true)}}>{study?remembered[lang]:known}</CardActions>
 }
 
 export function Question({question,lang,bank,active,heading}){

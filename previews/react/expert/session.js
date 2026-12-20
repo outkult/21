@@ -9,12 +9,12 @@ function studyBank(exam,bank,requested){
     exam.cards.every(card=>card.q[code] && card.a?.[code]))
   const lang=[requested,exam.lang,...availableLanguages].find(code=>availableLanguages.includes(code))
   if(!lang)throw Error('No complete translation')
-  const entries=exam.cards.map(({id,q,a,terms})=>({
-    id:bank+'/'+id,q:q[lang],a:a[lang],terms:[q[lang]],glossary:terms,
+  const entries=exam.cards.map(({id,q,a,terms,section})=>({
+    id:bank+'/'+id,section,q:q[lang],a:a[lang],terms:[q[lang]],glossary:terms,
     locales:Object.fromEntries(availableLanguages.map(code=>[code,[q[code],a[code]]]))
   }))
   return {bank,banks:[{id:bank,title:exam.title[lang],titles:exam.title}],lang,availableLanguages,
-    entries,history:[],edition:exam.edition,validUntil:exam.expiresAt}
+    entries,sections:exam.sections,history:[],edition:exam.edition,validUntil:exam.expiresAt}
 }
 
 export function studentSession(session,translations,lang,returnToExpert,saved){

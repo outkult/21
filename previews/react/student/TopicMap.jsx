@@ -1,4 +1,5 @@
 import React,{memo,useLayoutEffect,useRef,useState} from 'react'
+import {remembered} from './Question'
 import ReaderCard from '../ReaderCard'
 import {studyQuestion} from '../../shared/reader'
 import {trackScroll} from '../../shared/resume'
@@ -31,10 +32,11 @@ function Sketch({id}){
   </span>
 }
 
-const Cover=memo(function Cover({card,open}){
+const Cover=memo(function Cover({card,open,done,lang}){
   const {d,height}=silhouette(card.q)
   return <ReaderCard as="button" className="topic-cover" type="button" data-index={card.index} data-highlighted={card.highlighted||undefined}
-    onClick={e=>open(card.index,e.currentTarget.parentElement)} aria-label={card.q}>
+    onClick={e=>open(card.index,e.currentTarget.parentElement)} aria-label={done?card.q+' ('+remembered[lang]+')':card.q}>
+    {done&&<span className="verdict ok" aria-hidden="true">✓</span>}
     {card.illustrated?<Sketch id={card.id}/>:(
       <svg className="topic-lines" aria-hidden="true" viewBox={'0 0 42 '+height}>
         <path d={d} transform="translate(1 0)" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
@@ -43,7 +45,7 @@ const Cover=memo(function Cover({card,open}){
   </ReaderCard>
 })
 
-const Row=memo(function Row({row,open,offsets,save}){
+const Row=memo(function Row({row,open,offsets,save,done,lang}){
   const rail=useRef(null)
   const drag=useRef(null)
   // Touch and trackpad gestures scroll natively. Capture mouse drags only
@@ -93,19 +95,12 @@ const Row=memo(function Row({row,open,offsets,save}){
     </div>
     <div className="topic-rail" data-row={row.key} ref={rail}
       onPointerDown={down} onPointerMove={move} onPointerUp={end} onLostPointerCapture={end} onPointerCancel={end}>
-      {row.cards.map(card=><Cover key={card.id} card={card} open={open}/>)}
+      {row.cards.map(card=><Cover key={card.id} card={card} open={open} done={done.has(card.id)} lang={lang}/>)}
     </div>
   </section>
 })
 
-export function StudyHeading({title,today,count,lang,close}){
-  return <div className="study-heading">
-    <h1>{close?<button className="topic-back" type="button" onClick={close}>{title}</button>:title}</h1>
-    <span>{today} · {count.toLocaleString(lang)}</span>
-  </div>
-}
-
-export default memo(function TopicMap({state,rows,subject,today,count,open,map,hidden}){
+export default memo(function TopicMap({state,rows,done,subject,open,map,hidden}){
   const callback=useRef(open)
   callback.current=open
   const [saved]=useState(()=>savedPage(state).topics)
@@ -127,7 +122,7 @@ export default memo(function TopicMap({state,rows,subject,today,count,open,map,h
     return ()=>{stop();gestures()}
   },[save,saved,map])
   return <div ref={map} className="topic-map" inert={hidden} aria-hidden={hidden||undefined}>
-    <StudyHeading title={subject} today={today} count={count} lang={state.lang}/>
-    {rows.map(row=><Row key={row.key} row={row} open={choose} offsets={offsets} save={save}/>)}
+    <h1 className="study-heading">{subject}</h1>
+    {rows.map(row=><Row key={row.key} row={row} done={done} lang={state.lang} open={choose} offsets={offsets} save={save}/>)}
   </div>
 })

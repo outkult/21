@@ -38,9 +38,9 @@ export function FollowupCard({row,lang,number,onBack,onSave,section,verdictLabel
     <header className="iteration-head"><button disabled={saving} className="iteration-back" onClick={onBack}>‹ {t[0]}</button>
       {error && <span role="alert">{error}</span>}</header>
     <ReaderCard variant="revision">
-      <div className="revision-heading"><small>{section} · {number} · <bdi>{row.id}</bdi></small><h1>{row.question[lang]}</h1></div>
+      <div className="revision-heading"><small>{section}, {number}, <bdi>{row.id}</bdi></small><h1>{row.question[lang]}</h1></div>
       <div className="revision-body">
-        {row.originalReview.comment && <><h2>{t[1]}{verdictLabel && ' · '+verdictLabel}</h2><blockquote dir="auto">{row.originalReview.comment}</blockquote></>}
+        {row.originalReview.comment && <><h2>{t[1]}{verdictLabel && ', '+verdictLabel}</h2><blockquote dir="auto">{row.originalReview.comment}</blockquote></>}
         <h2>{t[2]}</h2><p className="change-summary">{row.summary[lang]}</p>
         <div className="revision-switch">{[t[3],t[4]].map((title,i)=><button key={title} aria-pressed={previous===Boolean(i)} onClick={()=>setPrevious(Boolean(i))}>{title}</button>)}</div>
         <div className="revision-answer" key={String(previous)}>{previous

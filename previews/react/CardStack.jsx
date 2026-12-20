@@ -2,7 +2,7 @@ import React,{useCallback,useEffect,useLayoutEffect,useRef,useState,useSyncExter
 import {motion,animate,useMotionValue,useTransform,useIsPresent} from 'motion/react'
 import {deckSpring,cardTransition,cardPose} from './deckMotion'
 import {motionBudget,retainedFaces} from './expert/motion-budget'
-import {panOrigin,panPose,previewStrength,returnPosition,touchReleaseSpeed} from './expert/pan'
+import {leadingGutter,panOrigin,panPose,previewStrength,returnPosition,touchReleaseSpeed} from './expert/pan'
 import {wheelGesture} from './expert/wheel'
 
 const motionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -91,6 +91,7 @@ function MovingCard({item,front,onHeight,onPark,reduced,drag,render}){
     }else animate(x,0,{...frontRelease,onComplete:()=>drag.preview(0)})
   }
   function beginPan(){
+    drag.measureStack()
     drag.beginMotion()
     const time=performance.now()
     const width=element.current.offsetWidth
@@ -153,13 +154,16 @@ function MovingCard({item,front,onHeight,onPark,reduced,drag,render}){
     // A spring can spend many frames settling beyond the viewport. Release
     // the layer once even its tilted right edge and border are out of sight.
     const node=element.current
-    const clearEdge=-(window.innerWidth+node.offsetWidth)/2-node.offsetHeight*.016-4
     let unsubscribe
-    if(departing) unsubscribe=x.on('change',value=>{
-      if(value*direction>clearEdge)return
-      unsubscribe()
-      onPark(item.index,item.layer,false,true)
-    })
+    if(departing){
+      const {width,gutter}=drag.measureStack()
+      const clearEdge=-(width+gutter)-node.offsetHeight*.016-4
+      unsubscribe=x.on('change',value=>{
+        if(value*direction>clearEdge)return
+        unsubscribe()
+        onPark(item.index,item.layer,false,true)
+      })
+    }
     const travel=animate(x,pose.x,{
       ...transition,
       onComplete:()=>onPark(item.index,item.layer,active,departing),
@@ -241,15 +245,22 @@ export default function CardStack({card,cards,index,onHeight,reduced,disabled,mo
     return ()=>{target.removeEventListener('wheel',handle);wheel.clear()}
   },[wheel,globalWheel,canStart])
   const backTravel=useMotionValue(0)
-  const stackWidth=useMotionValue(0)
+  const stackBounds=useMotionValue({width:0,gutter:0})
+  const measureStack=useCallback(()=>{
+    const rect=stackNode.current.getBoundingClientRect()
+    const bounds={width:rect.width,gutter:leadingGutter(rect,window.innerWidth,direction)}
+    stackBounds.set(bounds)
+    return bounds
+  },[direction,stackBounds])
   useLayoutEffect(()=>{
-    const node=stackNode.current
-    stackWidth.set(node.offsetWidth)
-    const observer=new ResizeObserver(([entry])=>{stackWidth.set(entry.contentRect.width)})
-    observer.observe(node)
+    const observer=new ResizeObserver(measureStack)
+    observer.observe(stackNode.current)
     return ()=>observer.disconnect()
-  },[stackWidth])
-  const returningX=()=>returnPosition(backTravel.get(),stackWidth.get(),window.innerWidth,direction)
+  },[measureStack])
+  const returningX=()=>{
+    const {width,gutter}=stackBounds.get()
+    return returnPosition(backTravel.get(),width,gutter,direction)
+  }
   const backX=useTransform(returningX)
   const returning=preview===-1 && index>0
   // Reset after the destination commits. A queued pointermove can otherwise
@@ -297,7 +308,7 @@ export default function CardStack({card,cards,index,onHeight,reduced,disabled,mo
     })
   },[])
   const drag={
-    light,direction,beginMotion,disabled,canStart,onTap,handlers,wheel,backTravel,heldPointer,settled:stack.settled,pending:()=>!!swipe.current,
+    light,direction,measureStack,beginMotion,disabled,canStart,onTap,handlers,wheel,backTravel,heldPointer,settled:stack.settled,pending:()=>!!swipe.current,
     available:step=>!!cards[index+step],
     preview:setPreview,previewOpacity,
     previewing:!!preview && !returning,

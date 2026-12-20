@@ -1,4 +1,4 @@
-import {readFileSync,readdirSync} from 'node:fs'
+import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {parseSync} from 'vite'
 import postcss from 'postcss'
 
@@ -10,12 +10,18 @@ const buttonStyles=new Set([
   'status-icon','review-chat','review-back','review-row','review-save','subject-program-step',
   'subject-exam','subject-picker','iteration-back','group-name','diaphragm','related-lesson',
   'ticket-question','group-cancel','schedule-settings','settings-row','back','date-line',
-  'date-toggle','slide','fd-gtab-tab','topic-back'
+  'date-toggle','slide','fd-gtab-tab'
 ])
 const fieldGroups=new Set(['composer','review-editor','revision-actions','scale','diagram-tools'])
 const owned=/^--(?:paper|ink|muted|surface|wash|line|leaf|on-leaf|pencil|ui|ui-body|book|reader-.+|card-radius|card-shadow|card-resize|answer-action|corner-.+|pill|tap|press-ease|action-height|action-type|action-gap|pad|rail-inset|danger|destructive|scrim|(?:approval|revision)-(?:ink|fill)|verdict-contrast)$/
 
+function checkSeparators(file,source){
+  if(/[\u00b7\u2022]|&(?:middot|bull|#183|#8226|#xb7|#x2022);/iu.test(source))
+    throw Error(file+': use spacing or natural wording instead of dot separators')
+}
+
 export function checkDesign(file,source){
+  checkSeparators(file,source)
   function reject(message){throw Error(file+': '+message)}
   if(file.endsWith('.css')){
     postcss.parse(source).walkDecls(({prop,value,parent})=>{
@@ -70,6 +76,13 @@ export function checkDesign(file,source){
 
 export function checkReader(){
   const root=new URL('../react/',import.meta.url)
+  for(const dir of [root,new URL('../shared/',root),new URL('../../assets/',root)]){
+    if(!existsSync(dir))continue
+    for(const file of readdirSync(dir,{recursive:true})){
+      if(!/\.(?:jsx?|tsx?|html|css)$/.test(file)||file.endsWith('.test.js'))continue
+      checkSeparators(file,readFileSync(new URL(file,dir),'utf8'))
+    }
+  }
   for(const file of readdirSync(root,{recursive:true})){
     if(!/\.(jsx|tsx|css)$/.test(file))continue
     if(file!=='paper/Arm.jsx' && /^(paper|smoothui)\//.test(file))continue

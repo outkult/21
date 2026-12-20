@@ -258,7 +258,7 @@ async function displayWithHistory(bundle, switching=false) {
     screen: ready ? 'reader' : 'setup',
     t,
     term: !data.year ? data.banks?.[0]?.title??'' : [t[2] + ' ' + data.year, t[3] + ' ' + data.semester]
-      .join(' · ')
+      .join(', ')
       .toLocaleLowerCase(),
     history,
     key: '',
@@ -415,6 +415,13 @@ export function search(query) {
   update({query,choices,error:''})
 }
 // Keep the full bank in the reader, outside the UI snapshot.
+export async function completedCards(){
+  if(!current())return []
+  return journal?.completedCards?.(bundleInUse.bank).catch(()=>[])??[]
+}
+export function completeCard(id){
+  if(studyQuestion(id))return journal?.completeCard?.(bundleInUse.bank,id).catch(()=>{})
+}
 export function studyIndex(){
   if(!current())return []
   return bundleInUse.entries.map(({id,q,a})=>({id,q,illustrated:a?.includes(':::figure ')}))

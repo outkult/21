@@ -203,7 +203,7 @@ function CatalogWheel({options,label,initial,onChoose,examList=false,explicitSel
           <span>{option.season}</span>
           <SeasonIcon winter={option.winter} label={option.sessionLabel}/>
         </div>}
-        <div id={id+i} role="option" aria-label={examList ? [option.label,option.cohort,option.sessionLabel].filter(Boolean).join(' · ') : undefined}
+        <div id={id+i} role="option" aria-label={examList ? [option.label,option.cohort,option.sessionLabel].filter(Boolean).join(', ') : undefined}
           aria-selected={selected===i && !option.disabled} aria-disabled={option.disabled || undefined}
           onClick={()=>choose(i)}>
           <span className="subject-option-copy"><ExamOptionName option={option}/></span>

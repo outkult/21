@@ -146,7 +146,7 @@ export default function Breathing({lang, onRecall, active=true, autoPlay=true}){
     <div className="breath-drawing">
       <canvas ref={canvas} role="slider" tabIndex={0} aria-label={alt} aria-valuemin={0} aria-valuemax={100}
         aria-valuenow={92} onKeyDown={key} {...gestures}/>
-      {onRecall&&<button type="button" className="diaphragm" aria-label={lessonCopy(lang).recall+' · '+alt} {...gestures}
+      {onRecall&&<button type="button" className="diaphragm" aria-label={lessonCopy(lang).recall+', '+alt} {...gestures}
         onClick={event=>{if(event.detail===0)onRecall()}}/>}
     </div>
     <p className="explanation">{inhaling?inCopy:outCopy}</p>
