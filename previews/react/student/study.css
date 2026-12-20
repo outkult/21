@@ -68,6 +68,8 @@
     justify-content:center
   }
   .study-focus .review-bar{align-self:start}
+  .student[data-rail] .study-focus{grid-template-columns:minmax(0,460px) min(620px,100% - 400px)}
+  .student[data-rail] .study-layer{grid-template-columns:calc(100% + 2 * var(--card-inset))}
 }
 @property --study-height{syntax:"<length>";inherits:true;initial-value:0px}
 @property --page-height{syntax:"<length>";inherits:true;initial-value:0px}

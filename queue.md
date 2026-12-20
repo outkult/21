@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex — 2026-12-20 — Keep the shared navigation bar expanded vertically on wide screens. Phones retain the bottom bar.
+
 - Codex — 2026-12-20 — Study uses a shared section header and one completion action. Topic headings stay above cards on phones and beside them on wide screens.
 
 - Codex · 2026-12-20 · Read questions and answers on one page, with the topic above the card, neutral paper and updated typography. Keep exam answers hidden until review.

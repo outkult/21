@@ -299,3 +299,15 @@
 .student[data-deck][data-compact] .reader-nav button[aria-selected=true]{
   pointer-events:auto;clip-path:circle(calc(var(--book-size) / 2));
 }
+
+/* Keep the same pill and moving lens. Only the travel axis and slots change. */
+.student[data-rail]{
+  --nav-height:0px;--nav-gap:0px;width:100%;
+  grid-template:minmax(0,1fr)/auto minmax(0,1fr)
+}
+.student[data-rail] .card-window{grid-area:1/2;width:100%;mask-image:none}
+.student[data-rail] .reader-nav{
+  grid-area:1/1;width:98px;height:320px;margin-inline:28px 0
+}
+.student[data-rail] .fd-gtab-list{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr)}
+.student[data-rail] .tab-lens{width:100%;height:calc(100% / 3)}

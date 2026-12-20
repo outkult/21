@@ -1,3 +1,10 @@
+// Run both orientations through the same gesture, hit testing and springs.
+export function tabAxis(rect,{clientX,clientY},vertical){
+  if(!vertical)return {rect,x:clientX,y:clientY}
+  return {rect:{left:rect.top,right:rect.bottom,top:rect.left,bottom:rect.right,width:rect.height},
+    x:clientY,y:clientX}
+}
+
 // The registry lens softens overtravel at both ends of the track.
 export function track(value,max){
   if(value<0)return value*.3

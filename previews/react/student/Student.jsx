@@ -1,6 +1,6 @@
 import {ReaderScreen} from '../ReaderCard'
 import {haptic} from './haptics'
-import React,{useCallback,useLayoutEffect,useState} from 'react'
+import React,{useCallback,useLayoutEffect,useState,useSyncExternalStore} from 'react'
 import {useReducedMotion,useSpring} from 'motion/react'
 import {chooseBank,snapshot} from '../../shared/reader'
 import Study from './Study'
@@ -11,6 +11,13 @@ import Schedule from './Schedule'
 import Navigation from './Navigation'
 import {artworkEvents} from './Artwork'
 
+const wide=globalThis.matchMedia?.('(min-width:1024px) and (min-height:400px)')
+function subscribeWide(update){
+  wide?.addEventListener('change',update)
+  return ()=>wide?.removeEventListener('change',update)
+}
+const isWide=()=>wide?.matches??false
+
 export default function Student({state,session,status}){
   const [tab,setTab]=useState(()=>session?.openSchedule?2:[1,2].includes(savedPage(state).tab)?savedPage(state).tab:0)
   useLayoutEffect(()=>{
@@ -19,14 +26,16 @@ export default function Student({state,session,status}){
   const Conversation=session?.Conversation
   const [expanded,setExpanded]=useState(false)
   const reduced=useReducedMotion()
-  const compact=Conversation ? tab===0&&!expanded : !expanded
+  const wideScreen=useSyncExternalStore(subscribeWide,isWide,()=>false)
+  const vertical=wideScreen&&!Conversation
+  const compact=!vertical&&!expanded&&(!Conversation||tab===0)
   // The floating book expands into the same tab bar on every page.
   const fold=useSpring(compact?1:0,{stiffness:210,damping:29,restDelta:.001,restSpeed:.01})
   useLayoutEffect(()=>{
     const target=compact?1:0
-    if(reduced)fold.jump(target)
+    if(reduced||vertical)fold.jump(target)
     else fold.set(target)
-  },[compact,fold,reduced])
+  },[compact,fold,reduced,vertical])
   const swipe=useCallback(next=>{
     setExpanded(!Conversation&&next===0)
     setTab(next)
@@ -49,7 +58,7 @@ export default function Student({state,session,status}){
     <Exam key={[state.bank,state.lang,state.edition].join('-')} state={state} sample={session?.sample} active={tab===1}/>
     <Schedule state={state} calendar={session?.schedule} active={tab===2} study={study} onExpert={session?.returnToExpert}/>
   </>
-  return <ReaderScreen className="student" data-compact={compact||undefined} data-deck={!Conversation||undefined} data-welcome={Conversation && tab===0 && !state.history.length || undefined} {...artworkEvents}
+  return <ReaderScreen className="student" data-compact={compact||undefined} data-rail={vertical||undefined} data-deck={!Conversation||undefined} data-welcome={Conversation && tab===0 && !state.history.length || undefined} {...artworkEvents}
     onKeyDown={event=>{if(expanded && event.key==='Escape')setExpanded(false)}}
     onPointerDownCapture={event=>{if(expanded&&!studying&&!event.target.closest('.reader-nav'))setExpanded(false)}}
     onScrollCapture={event=>{
@@ -62,6 +71,6 @@ export default function Student({state,session,status}){
     {Conversation?pages:<CardPager tab={tab} rtl={['ar','fa'].includes(state.lang)} onSelect={swipe}>
       {pages}
     </CardPager>}
-    <Navigation floating={!Conversation} fold={fold} compact={compact} expand={()=>setExpanded(true)} lang={state.lang} tab={tab} onSelect={select}/>
+    <Navigation vertical={vertical} floating={!Conversation} fold={fold} compact={compact} expand={()=>setExpanded(true)} lang={state.lang} tab={tab} onSelect={select}/>
   </ReaderScreen>
 }

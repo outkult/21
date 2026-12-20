@@ -1,7 +1,7 @@
 import {cardPose} from '../deckMotion.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {track,slotAt,dragOffset,swipeTab} from './tabMotion.js'
+import {tabAxis,track,slotAt,dragOffset,swipeTab} from './tabMotion.js'
 
 test('tab drag stays continuous and resists both edges',()=>{
   for(const x of [0,.1,.49,.51,1,1.8,2])assert.equal(track(x,2),x)
@@ -44,5 +44,15 @@ test('the front card exits over a stationary backing card in either direction',(
     assert.deepEqual(cardPose(0,1,direction,390),{x:-direction*454,y:0,rotate:-direction*.85})
     assert.deepEqual(cardPose(1,0,direction,390),{x:0,y:5,rotate:0})
     assert.deepEqual(cardPose(1,1,direction,390),{x:0,y:0,rotate:0})
+  }
+})
+
+test('the vertical rail shares slot boundaries, drag travel and cancellation with the bar',()=>{
+  const box={left:24,right:122,top:120,bottom:432,width:98,height:312}
+  for(const [clientX,clientY,slot] of [[60,130,0],[60,250,1],[60,385,2],[140,250,null],[52,458,null]]){
+    const {rect,x,y}=tabAxis(box,{clientX,clientY},true)
+    assert.equal(slotAt(rect,x,y),slot)
+    assert.equal(dragOffset({rect,start:130,slot:0,compact:false},x),(clientY-130)/104)
+    assert.deepEqual(tabAxis(box,{clientX,clientY},false),{rect:box,x:clientX,y:clientY})
   }
 })
