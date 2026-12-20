@@ -55,7 +55,6 @@ function Topics({state,active,screen}){
   const [saved]=useState(()=>savedPage(state))
   const [resume]=useState(()=>restoreStudy(saved.studyCard,studyQuestion))
   const [id,select]=useState(resume?.round.question.id??null)
-  const [revealed,reveal]=useState(resume?.revealed??false)
   const [progress,setProgress]=useState(saved.study)
   const map=useRef(null),layer=useRef(null)
   const motion=useDeckMotion()
@@ -81,7 +80,7 @@ function Topics({state,active,screen}){
   function save(top){
     bookmark.current.top=top
     const {queue,resumeId}=bookmark.current
-    const studyCard=question?{...studyBookmark({question,queue},revealed,top),resumeId}:null
+    const studyCard=question?{...studyBookmark({question,queue},top),resumeId}:null
     rememberPage(state,{study:progress,studyCard})
   }
   useLayoutEffect(()=>{
@@ -92,13 +91,7 @@ function Topics({state,active,screen}){
     focusPage.current=false
     save(node.scrollTop)
     return trackScroll(node,save)
-  },[id,lang,revealed,progress,index,screen.ref,reduced])
-  function flip(){
-    if(busy.current)return
-    focusPage.current=true
-    bookmark.current.top=0
-    reveal(value=>!value)
-  }
+  },[id,lang,progress,index,screen.ref,reduced])
   // Zooming across a row boundary briefly exposes the actual scrollable overview.
   const navigate=useCallback(async (next,rating=null,restored=null)=>{
     if(busy.current||!map.current)return
@@ -128,7 +121,6 @@ function Topics({state,active,screen}){
       function show(){
         focusPage.current=true
         if(rating)setProgress(old=>({day,count:old?.day===day?old.count+1:1}))
-        reveal(restored?.revealed??false)
         select(target.id)
       }
       if(!current||across){
@@ -175,6 +167,6 @@ function Topics({state,active,screen}){
   if(!cards.length)return <CardPage screen={screen}><ReaderCard><h2 role="status">{empty}</h2></ReaderCard></CardPage>
   return <div className="study-stack topic-study" inert={!active} aria-hidden={!active||undefined}>
     <TopicMap state={state} rows={rows} subject={subject} today={today} count={count} open={navigate} map={map} hidden={!!question}/>
-    {question&&<StudyDeck {...{state,active,screen,layer,current,move,close,flip,rate,revealed,busy,motion}}/>}
+    {question&&<StudyDeck {...{state,active,screen,layer,current,move,close,rate,busy,motion,today,count}}/>}
   </div>
 }

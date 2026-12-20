@@ -98,6 +98,13 @@ const Row=memo(function Row({row,open,offsets,save}){
   </section>
 })
 
+export function StudyHeading({title,today,count,lang,close}){
+  return <div className="study-heading">
+    <h1>{close?<button className="topic-back" type="button" onClick={close}>{title}</button>:title}</h1>
+    <span>{today} · {count.toLocaleString(lang)}</span>
+  </div>
+}
+
 export default memo(function TopicMap({state,rows,subject,today,count,open,map,hidden}){
   const callback=useRef(open)
   callback.current=open
@@ -120,7 +127,7 @@ export default memo(function TopicMap({state,rows,subject,today,count,open,map,h
     return ()=>{stop();gestures()}
   },[save,saved,map])
   return <div ref={map} className="topic-map" inert={hidden} aria-hidden={hidden||undefined}>
-    <div className="study-heading"><h1>{subject}</h1><span>{today} · {count.toLocaleString(state.lang)}</span></div>
+    <StudyHeading title={subject} today={today} count={count} lang={state.lang}/>
     {rows.map(row=><Row key={row.key} row={row} open={choose} offsets={offsets} save={save}/>)}
   </div>
 })

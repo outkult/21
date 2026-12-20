@@ -19,7 +19,7 @@ export function checkDesign(file,source){
   function reject(message){throw Error(file+': '+message)}
   if(file.endsWith('.css')){
     postcss.parse(source).walkDecls(({prop,value,parent})=>{
-      if(parent.selectors?.some(s=>/\.(?:study-(?:focus|stack|layer|content|body|leaf|heading)|card-side|topic-(?:prompt|back|heading))(?:\s+(?:h[12]|bdi))?$/.test(s))){
+      if(parent.selectors?.some(s=>/\.(?:study-(?:focus|stack|layer|content|body|heading)|question-band|card-answer|card-side|topic-(?:prompt|back|heading))(?:\s+(?:h[12]|bdi))?$/.test(s))){
         if(/^overflow(?:-[xy])?$/.test(prop)&&/\b(hidden|clip|auto|scroll)\b/.test(value))
           reject('scroll the whole card on .pages and keep the swipe path clear')
         if(prop.endsWith('line-clamp')||prop==='text-overflow'&&value==='ellipsis')

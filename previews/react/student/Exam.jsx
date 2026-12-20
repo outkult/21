@@ -113,6 +113,10 @@ export default function Exam({state,active,sample}){
     setTicket(draw(number,questions,Date.now()))
     haptic('ticket')
   }
+  const heading=ticket&&<div className="ticket-heading">
+    <h1 tabIndex={-1}>{t[3]} {ticket.number}</h1>
+    {studying?until?<Countdown seconds={seconds}/>:<span>{resultCopy[lang][1]}</span>:<span>{review+1} {t[5]} {ticket.questions.length}</span>}
+  </div>
   return <section className="pages exam" {...screen}>
     {!screen.hidden&&!ticket?<ReaderCard key="draw" className="draw">
       <h1 tabIndex={-1}>{t[0]}</h1>
@@ -123,11 +127,7 @@ export default function Exam({state,active,sample}){
       </div>
     </ReaderCard>:score?<Results lang={lang} number={ticket.number} score={score}
       onRetry={()=>setTicket(retry(ticket))} onDraw={start}/>:ticket&&<ReaderCard key={studying?'ticket':review} className={studying?'ticket':'review'}>
-      <div className="ticket-heading">
-        <h1 tabIndex={-1}>{t[3]} {ticket.number}</h1>
-        {studying?until?<Countdown seconds={seconds}/>:<span>{resultCopy[lang][1]}</span>:<span>{review+1} {t[5]} {ticket.questions.length}</span>}
-      </div>
-      {studying?<><ol className={ticket.queue.some(i=>ticket.questions[i].q.length>65)?'long-questions':''}>
+      {studying?<>{heading}<ol className={ticket.queue.some(i=>ticket.questions[i].q.length>65)?'long-questions':''}>
         {ticket.queue.map(i=>{
           const {q}=ticket.questions[i]
           return <li key={i}>
@@ -139,7 +139,7 @@ export default function Exam({state,active,sample}){
         })}
       </ol>
       <CardActions onClick={()=>setTicket(check(ticket))}>{t[4]}</CardActions></>
-      :<><section aria-live="polite"><Question revealed bank={state.bank} active={active} question={ticket.questions[review]} lang={lang}/></section>
+      :<><section aria-live="polite"><Question heading={heading} bank={state.bank} active={active} question={ticket.questions[review]} lang={lang}/></section>
         <Rating lang={lang} onRate={again=>setTicket(rate(ticket,again))}/></>}
     </ReaderCard>}
   </section>

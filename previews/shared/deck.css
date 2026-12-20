@@ -9,11 +9,11 @@
 @property --card-fill{syntax:"<color>";inherits:true;initial-value:transparent}
 .card-deck{box-shadow:var(--card-shadow);border-radius:var(--card-radius);corner-shape:var(--corner-shape);--card-fill:var(--surface)}
 @media(prefers-reduced-motion:no-preference){
-  .card-deck :is(.review-card-content :is(h2,p),.study-content){transition:opacity .55s ease-in-out}
+  .card-deck :is(.review-card-content :is(h2,p),.card-side .card-answer){transition:opacity .55s ease-in-out}
   .card-deck [data-behind] .reader-card{transition:--card-fill var(--card-resize)}
   .card-deck{interpolate-size:numeric-only;transition:height var(--card-resize)}
 }
-.card-deck [data-previewing] :is(.review-card-content :is(h2,p),.study-content){
+.card-deck [data-previewing] :is(.review-card-content :is(h2,p),.card-side .card-answer){
   opacity:var(--preview-opacity,0);transition:none
 }
 .study-card{position:relative;grid-area:1/1;z-index:1;border:1px solid var(--line);outline:none}

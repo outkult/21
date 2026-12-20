@@ -13,8 +13,8 @@ export function deal(bank,previous,again=false,random=Math.random){
   return {question,queue:queue.map(id=>id===question.id?null:id)}
 }
 
-export function studyBookmark(round,revealed,top){
-  return {id:round.question.id,queue:round.queue,revealed,top}
+export function studyBookmark(round,top){
+  return {id:round.question.id,queue:round.queue,top}
 }
 
 export function restoreStudy(saved,lookup){
@@ -23,5 +23,5 @@ export function restoreStudy(saved,lookup){
   if(!question)return null
   const queue=Array.isArray(saved.queue)?saved.queue.slice(0,2):[]
   const top=Number.isFinite(saved.top)?Math.max(0,saved.top):0
-  return {round:{question,queue},revealed:saved.revealed===true,top}
+  return {round:{question,queue},top}
 }

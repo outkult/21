@@ -29,7 +29,9 @@
   --ui:'Helvetica Neue',system-ui,sans-serif;
   --ui-body:400 17px/1.3 var(--ui);
   --reader-title:700 clamp(26px,8.46vw,33px)/1.1 var(--book);
-  --reader-text:400 19px/1.45 var(--book);
+  --reader-prompt:700 clamp(23px,3vw,31px)/1.15 var(--ui);
+  --prompt-spacing:-.035em;
+  --reader-text:400 19px/1.45 'Iowan Old Style',var(--book);
   --reader-width:min(100%,620px);
   --tap:44px;
   --action-height:54px;
@@ -160,6 +162,12 @@ header::after {
 :where(button,select,input,textarea,a):focus-visible{outline:2px solid var(--pencil);outline-offset:2px}
 :where(button,select,input,textarea):disabled{cursor:default;opacity:.55}
 :where(button,select,input,textarea){color:inherit;accent-color:var(--leaf);-webkit-tap-highlight-color:transparent}
+:root:lang(ru){--reader-text:400 19px/1.45 var(--book)}
+:root:where(:lang(ar),:lang(fa)){
+  --reader-prompt:700 clamp(23px,3vw,31px)/1.35 system-ui,sans-serif;
+  --prompt-spacing:normal;
+  --reader-text:400 21px/1.55 'Al Nile',serif;
+}
 /* Each section carries its paper and ink through the reader and its stacked cards. */
 [data-exam-section="1"]{--section-hue:146;--section-paper-light:#f6f9f4;--section-paper-dark:#131514}
 [data-exam-section="2"]{--section-hue:83;--section-paper-light:#fbf6e9;--section-paper-dark:#171613}
@@ -176,11 +184,12 @@ header::after {
   --wash:light-dark(oklch(93% .033 var(--section-hue)),oklch(28% .012 var(--section-hue)));
   --leaf:light-dark(oklch(41% .069 var(--section-hue)),oklch(73% .031 var(--section-hue)));
 }
-:is(:root,.review-card)[data-exam-section]{
+:is(:root,.review-card)[data-exam-section],.card-side[data-tone]{
   --section-light:light-dark(oklch(95.7% .028 var(--section-hue)),oklch(36% .049 var(--section-hue)));
   --section-shade:light-dark(oklch(92.7% .038 var(--section-hue)),oklch(32% .041 var(--section-hue)));
-  --review-card-paper:linear-gradient(160deg,light-dark(oklch(99.1% .009 var(--section-hue)),oklch(29% .021 var(--section-hue))),
-    light-dark(oklch(97.4% .017 var(--section-hue)),oklch(27% .017 var(--section-hue))));
+  --section-top:light-dark(oklch(99.1% .009 var(--section-hue)),oklch(29% .021 var(--section-hue)));
+  --section-bottom:light-dark(oklch(97.4% .017 var(--section-hue)),oklch(27% .017 var(--section-hue)));
+  --review-card-paper:linear-gradient(160deg,var(--section-top),var(--section-bottom));
 }
 .review-card[data-exam-section]{
   border-color:var(--line);
@@ -194,21 +203,21 @@ header::after {
   [data-exam-section="4"]{--section-hue:295;--band-start:301;--band-end:288}
   [data-exam-section="5"]{--section-hue:354;--band-start:2;--band-end:348}
   [data-exam-section="6"]{--section-hue:247;--band-start:240;--band-end:254}
-  .review-card[data-exam-section]{
-    --section-light:oklch(35.5% .043 var(--band-start));
-    --section-shade:oklch(32% .035 var(--band-end));
+  .review-card[data-exam-section],.card-side[data-tone]{
+    --section-light:oklch(35.5% .043 var(--band-start,var(--section-hue)));
+    --section-shade:oklch(32% .035 var(--band-end,var(--section-hue)));
   }
   .review-card[data-exam-section]{color:oklch(90% .008 var(--section-hue));border-color:oklch(39% .025 var(--section-hue))}
 }
 
 /* Topic ink stays on the page. It never changes the surrounding paper or toolbar. */
-[data-tone="0"]{--topic-accent:light-dark(#bd5010,#ff8a43)}
-[data-tone="1"]{--topic-accent:light-dark(#2469aa,#80baff)}
-[data-tone="2"]{--topic-accent:light-dark(#3c814d,#8ccf96)}
-[data-tone="3"]{--topic-accent:light-dark(#a33e64,#ff92b5)}
-[data-tone="4"]{--topic-accent:light-dark(#7351b8,#bd9cff)}
-[data-tone="5"]{--topic-accent:light-dark(#177870,#6bd3c6)}
-[data-tone="6"]{--topic-accent:light-dark(#946517,#edc36a)}
+[data-tone="0"]{--section-hue:48;--topic-accent:light-dark(#bd5010,#ff8a43)}
+[data-tone="1"]{--section-hue:247;--topic-accent:light-dark(#2469aa,#80baff)}
+[data-tone="2"]{--section-hue:153;--topic-accent:light-dark(#3c814d,#8ccf96)}
+[data-tone="3"]{--section-hue:354;--topic-accent:light-dark(#a33e64,#ff92b5)}
+[data-tone="4"]{--section-hue:295;--topic-accent:light-dark(#7351b8,#bd9cff)}
+[data-tone="5"]{--section-hue:184;--topic-accent:light-dark(#177870,#6bd3c6)}
+[data-tone="6"]{--section-hue:83;--topic-accent:light-dark(#946517,#edc36a)}
 [data-tone]{
   --answer-paper:color-mix(in srgb,var(--topic-accent) 10%,var(--surface));
   --answer-action:color-mix(in srgb,var(--topic-accent) 28%,var(--surface));

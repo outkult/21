@@ -32,14 +32,14 @@ test('empty and small courses terminate, stale retries cannot leak across banks'
   assert.equal(deal(bank.slice(2),{question:bank[1],queue:[0]},false,first).question.id,2)
 })
 
-test('reload restores the current edition, answer and offset without storing course text',()=>{
+test('reload restores the current edition and offset without storing course text',()=>{
   const round=deal(bank,null,false,first)
   const updated={...bank[0],a:'updated'}
   const lookup=id=>id===updated.id?updated:null
-  for(const revealed of [false,true]){
-    const saved=studyBookmark(round,revealed,328.5)
-    assert.deepEqual(saved,{id:0,queue:[],revealed,top:328.5})
-    assert.deepEqual(restoreStudy(saved,lookup),{round:{question:updated,queue:[]},revealed,top:328.5})
+  const saved=studyBookmark(round,328.5)
+  assert.deepEqual(saved,{id:0,queue:[],top:328.5})
+  for(const legacy of [saved,{...saved,revealed:true},{...saved,revealed:false}]){
+    assert.deepEqual(restoreStudy(legacy,lookup),{round:{question:updated,queue:[]},top:328.5})
   }
   assert.equal(restoreStudy(undefined,lookup),null)
   assert.equal(restoreStudy({id:42,revealed:true,top:500},lookup),null)
@@ -48,7 +48,7 @@ test('reload restores the current edition, answer and offset without storing cou
 test('reload preserves the two intervening cards before a retry',()=>{
   const a=deal(bank,null,false,first)
   const b=deal(bank,a,true,first)
-  const saved=JSON.parse(JSON.stringify(studyBookmark(b,false,0)))
+  const saved=JSON.parse(JSON.stringify(studyBookmark(b,0)))
   const {round}=restoreStudy(saved,id=>bank[id])
   const c=deal(bank,round,false,first)
   assert.equal(deal(bank,c,false,last).question.id,a.question.id)
