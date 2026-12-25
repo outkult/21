@@ -2,6 +2,12 @@ const demoCards=new Set(['2.23','2.24','2.25','2.38','3.29'])
 
 // Each range ends at a stable course question number, never a translated string or array index.
 const labels={
+  spleenGlands:'Селезенка и эндокринные железы|Spleen and endocrine glands|Rate et glandes endocrines|الطحال والغدد الصماء|طحال و غدد درون‌ریز|प्लीहा और अंतःस्रावी ग्रंथियाँ',
+  muscleHead:'Мышцы. Голова и шея|Muscles, head and neck|Muscles, tête et cou|العضلات والرأس والعنق|عضلات، سر و گردن|पेशियाँ, सिर और गर्दन',
+  muscleNerveNodes:'Мышечная и нервная ткани, лимфоузлы|Muscle and nerve tissue, lymph nodes|Tissus musculaire et nerveux, nœuds lymphatiques|النسيجان العضلي والعصبي والعقد اللمفية|بافت عضلانی و عصبی و گره‌های لنفی|पेशी और तंत्रिका ऊतक, लसीका ग्रंथियाँ',
+  lymphOrgans:'Органы кроветворения и иммунитета|Hematopoietic and immune organs|Organes hématopoïétiques et immunitaires|أعضاء تكوين الدم والمناعة|اندام‌های خون‌ساز و ایمنی|रक्तनिर्माण और प्रतिरक्षा के अंग',
+  tonsilsSaliva:'Миндалины и слюнные железы|Tonsils and salivary glands|Tonsilles et glandes salivaires|اللوزات والغدد اللعابية|لوزه‌ها و غدد بزاقی|टॉन्सिल और लार ग्रंथियाँ',
+  oralGrowth:'Развитие зубов и лица|Tooth and facial development|Développement dentaire et facial|تطور الأسنان والوجه|تکامل دندان‌ها و صورت|दाँतों और चेहरे का विकास',
   basics:'Общие вопросы|Foundations|Généralités|مبادئ عامة|مبانی',
   bones:'Кости и соединения|Bones and joints|Os et articulations|العظام والمفاصل|استخوان‌ها و مفاصل',
   skull:'Череп|Skull|Crâne|الجمجمة|جمجمه',
@@ -73,6 +79,17 @@ const labels={
 }
 const pharmacology='7 receptors 14 kinetics 24 autonomous 31 heart 37 cardio 40 clot 50 nervous 53 pain 58 immune 61 hormones 65 therapy 75 antibiotic 80 special'
 const courses={
+  'anatomy-year2-2026/ru':[
+    '7 basics',
+    '4 bones 14 skull 18 trunk 23 arm 29 leg 34 muscleHead 36 chest 39 arms 42 muscles 47 legs',
+    '9 gut 14 bowel 21 glands 29 lungs 34 kidney 41 sex',
+    '4 spleenGlands',
+    '5 heart 11 headFlow 15 upperFlow 21 vessels 26 lowerFlow 29 lymph',
+    '2 cord 13 brain 16 paths 18 autonomous 21 senses 25 cranial 28 hearing 32 vagus 40 nerves'],
+  'histology-year2-2026/ru':[
+    '3 tissues 11 connective 14 muscleNerveNodes',
+    '4 nervous 6 senses 10 heart 12 lymphOrgans 18 gut 23 endocrine 25 lungs 27 kidney 30 sex',
+    '4 tonsilsSaliva 12 mouth 19 teeth 26 oralGrowth'],
   'anatomy-year2-2026':[
     '8 basics',
     '6 bones 16 skull 20 trunk 25 arm 32 leg 37 neck 39 chest 43 arms 47 muscles 54 legs',
@@ -93,7 +110,9 @@ const courses={
 }
 
 export function topicRows(cards,bank,lang,title){
-  const sections=courses[bank]?.map(text=>Array.from(text.matchAll(/(\d+) (\w+)/g),m=>[+m[1],m[2]]))
+  // The server identifies the exam list in the card ID, independently of reading language.
+  const list=String(cards[0]?.id).startsWith(bank+'/ru/')?bank+'/ru':bank
+  const sections=courses[list]?.map(text=>Array.from(text.matchAll(/(\d+) (\w+)/g),m=>[+m[1],m[2]]))
   const rows=new Map()
   const locale=['ru','en','fr','ar','fa'].indexOf(lang)
   for(const card of cards){
@@ -108,7 +127,7 @@ export function topicRows(cards,bank,lang,title){
       rows.set(key,{key,name,cards:[],color:rows.size%7})
     }
     const row=rows.get(key)
-    const highlighted=bank==='anatomy-year2-2026'&&demoCards.has(card.id.split('/').at(-1))
+    const highlighted=list==='anatomy-year2-2026'&&demoCards.has(card.id.split('/').at(-1))
     // Older Anatomy bundles encode the Expert section in the question ID.
     const anatomySection=bank==='anatomy-year2-2026'&&range ? index : undefined
     row.cards.push({...card,anatomySection,highlighted,number:row.cards.length+1})

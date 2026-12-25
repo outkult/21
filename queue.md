@@ -6,6 +6,8 @@ None pending.
 
 ## Completed
 
+- Codex — 2026-12-26 — Study follows the Russian exam order in Anatomy and Histology. Reading language changes keep the same groups and lesson links.
+
 - Codex — 2026-12-20 — Keep the shared navigation bar expanded vertically on wide screens. Phones retain the bottom bar.
 
 - Codex — 2026-12-20 — Study uses a shared section header and one completion action. Topic headings stay above cards on phones and beside them on wide screens.

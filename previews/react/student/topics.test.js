@@ -148,3 +148,26 @@ test('demo highlights stay on the selected Anatomy cards in every language',()=>
     }
   }
 })
+
+test('Russian exams group by the delivered list even when read in another language',()=>{
+  const lists=[
+    ['anatomy-year2-2026',[7,47,41,4,29,40],{'4.4':'4.4','5.27':'5.29','5.29':'5.29','6.33':'6.40','6.40':'6.40'}],
+    ['histology-year2-2026',[14,30,26],{'3.4':'3.4','3.5':'3.12','3.13':'3.19','3.20':'3.26'}],
+  ]
+  for(const [bank,counts,targets] of lists){
+    const cards=counts.flatMap((count,i)=>Array.from({length:count},(_,j)=>({id:bank+'/ru/'+(i+1)+'.'+(j+1)})))
+    for(const lang of ['ru','en','fr','ar','fa']){
+      const rows=topicRows(cards,bank,lang,'')
+      assert.deepEqual(rows.flatMap(r=>r.cards.map(c=>c.id)),cards.map(c=>c.id))
+      for(const row of rows){
+        assert.ok(row.name&&row.key!=='other'&&row.cards.length>=2)
+        for(const card of row.cards){
+          const expected=targets[card.id.split('/').pop()]
+          if(expected)assert.equal(row.key,expected)
+        }
+      }
+    }
+  }
+  const bank='anatomy-year2-2026'
+  assert.equal(topicRows([{id:bank+'/6.40'}],bank,'ru','')[0].key,'6.47')
+})

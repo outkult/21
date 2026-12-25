@@ -94,6 +94,9 @@ export function relatedLesson(bank,id){
   const key=String(id).split('/').at(-1)
   if(bank?.startsWith('histology'))return key==='1.10'?'osteon':null
   if(!bank?.startsWith('anatomy'))return null
+  if(bank.endsWith('/ru')||String(id).includes('/ru/')){
+    return ({'2.1':'osteon','2.17':'atlas','2.20':'shoulder','2.21':'elbow','2.24':'hip','2.35':'breathing','3.27':'breathing','6.21':'pupil'})[key]
+  }
   return ({'2.1':'osteon','2.19':'atlas','2.22':'shoulder','2.23':'elbow','2.26':'hip','2.38':'breathing','3.29':'breathing','6.27':'pupil'})[key]
 }
 
